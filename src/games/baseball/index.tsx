@@ -15,14 +15,20 @@ import {
   MEET_RX,
   MEET_RY,
   MERCY,
+  gaugeAcc,
+  gaugePos,
+  GAUGE,
   PITCH_INFO,
   PITCH_TYPES,
   pitcherOf,
   rankingOf,
   tickState,
   WINDUP,
+  tierOf,
+  TIER_LABEL,
   ZONES,
   type A,
+  type Tier,
   type Kind,
   type PitchType,
   type Res,
@@ -67,6 +73,29 @@ interface LocalHit {
 
 const CONTACT: Kind[] = ['hr', 'hit', 'out', 'foul'];
 
+/** 投球のタイミングゲージ。中央のスイートスポットでタップすると最速・コースどおり */
+const PITCH_DESC: Record<PitchType, string> = { fast: '最速! ゲージ速い', curve: '横に曲がる', fork: 'ストンと落ちる', slow: '遅い・ゲージ広め' };
+const ZONE_NAMES = ['左上', '真ん中高め', '右上', '左', 'ど真ん中', '右', '左下', '真ん中低め', '右下', '高めのボール球', '低めのボール球', '左のボール球', '右のボール球'];
+
+function Gauge({ type, pos, active, done, left, onTap }: { type: PitchType; pos: number; active: boolean; done: { tier: Tier; pos: number } | null; left: number; onTap: (e: React.PointerEvent) => void }) {
+  const sw = GAUGE[type].sweet;
+  const mark = done ? done.pos : pos;
+  return (
+    <div className={`bb-gauge-box ${active ? 'on' : ''} ${done ? 'done' : ''}`} onPointerDown={onTap}>
+      <div className="bb-gauge-title">{done ? TIER_LABEL[done.tier] : active ? 'ここでタップ!' : 'コースを選ぶとゲージが動くよ'}</div>
+      <div className="bb-gauge">
+        <i className="z-ok" style={{ left: `${(0.5 - sw - (0.5 - sw) * 0.6) * 100}%`, width: `${(sw + (0.5 - sw) * 0.6) * 200}%` }} />
+        <i className="z-good" style={{ left: `${(0.5 - sw - (0.5 - sw) * 0.3) * 100}%`, width: `${(sw + (0.5 - sw) * 0.3) * 200}%` }} />
+        <i className="z-sweet" style={{ left: `${(0.5 - sw) * 100}%`, width: `${sw * 200}%` }} />
+        {(active || done) && <b className="bb-gauge-mark" style={{ left: `${mark * 100}%` }} />}
+      </div>
+      <small>
+        {type === 'fast' ? '速いけど決まれば最速!' : type === 'slow' ? 'ゆっくり・広め' : '変化球: やや速め'} / のこり {left} 秒
+      </small>
+    </div>
+  );
+}
+
 function View({ state: s, me, players, send, now, spectator }: GameViewProps<S, A>) {
   const t = useNow(now, s.phase !== 'done');
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -84,11 +113,12 @@ function View({ state: s, me, players, send, now, spectator }: GameViewProps<S, 
 
   // ピッチャーの選択(自分の端末の中だけ。投げるまで誰にも送らない)
   const [ptype, setPtype] = useState<PitchType>('fast');
-  const [pzone, setPzone] = useState(4);
+  const [pzone, setPzone] = useState<number | null>(null);
   const [thrown, setThrown] = useState(-1);
-  const [power, setPower] = useState<number | null>(null);
-  const swipe = useRef<{ y: number; t: number; id: number } | null>(null);
-  const [drag, setDrag] = useState(0);
+  // タイミングゲージ: コースを選ぶと動き出す
+  const [gaugeAt, setGaugeAt] = useState<number | null>(null);
+  const [step, setStep] = useState<'type' | 'course' | 'gauge'>('type');
+  const [myTier, setMyTier] = useState<{ n: number; tier: Tier; pos: number } | null>(null);
 
   // 投球を最初に見た時刻(ここを基準に再生するので、通信遅延で球が速くならない)
   const seen = useRef({ n: -1, at: 0 });
@@ -212,32 +242,50 @@ function View({ state: s, me, players, send, now, spectator }: GameViewProps<S, 
     setHolding(false);
   };
 
-  /* --- ピッチャーの投球(上スワイプ) --- */
+  /* --- ピッチャー: 球種とコースを選ぶとゲージが動き、タイミングよくタップして投げる --- */
   const canThrow = isPitcher && s.phase === 'aim' && t >= s.startAt && thrown !== s.n;
-  const padDown = (e: React.PointerEvent) => {
+  // 新しい投球ごとにコースを選び直す
+  useOnChange(`${s.phase}-${s.n}`, (v) => {
+    if (v.startsWith('aim')) {
+      setPzone(null);
+      setGaugeAt(null);
+      setStep('type');
+    }
+  });
+  const pickZone = (z: number) => {
     if (!canThrow) return;
+    setPzone(z);
+    setGaugeAt(now());
+    setStep('gauge');
+    sfx.tap();
+  };
+  const pickType = (k: PitchType) => {
+    if (!canThrow) return;
+    setPtype(k);
+    setStep('course');
+    sfx.tap();
+  };
+  const goStep = (st: 'type' | 'course') => {
+    if (!canThrow) return;
+    setStep(st);
+    setGaugeAt(null);
+    if (st === 'type') setPzone(null);
+  };
+  const gaugeLocked = thrown === s.n;
+  const gaugeTap = (e: React.PointerEvent) => {
     e.preventDefault();
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    swipe.current = { y: e.clientY, t: now(), id: e.pointerId };
-    setDrag(0);
-  };
-  const padMove = (e: React.PointerEvent) => {
-    const sw = swipe.current;
-    if (!sw || sw.id !== e.pointerId) return;
-    setDrag(Math.max(0, sw.y - e.clientY));
-  };
-  const padUp = (e: React.PointerEvent) => {
-    const sw = swipe.current;
-    swipe.current = null;
-    setDrag(0);
-    if (!sw || sw.id !== e.pointerId || !canThrow) return;
-    const dy = sw.y - e.clientY;
-    const dt = Math.max(16, now() - sw.t);
-    if (dy < 50) return;
-    const pw = clamp((dy / dt - 0.35) / 1.5, 0, 1);
+    if (!canThrow || pzone == null || gaugeAt == null) return;
+    const pos = gaugePos(ptype, now() - gaugeAt);
+    const acc = gaugeAcc(ptype, pos);
+    const tier = tierOf(acc);
     setThrown(s.n);
-    setPower(pw);
-    send({ k: 'pitch', type: ptype, zone: pzone, power: pw });
+    setMyTier({ n: s.n + 1, tier, pos });
+    if (tier === 'perfect') {
+      sfx.good();
+      vibrate(80);
+    } else if (tier === 'wild') sfx.bad();
+    else sfx.tap();
+    send({ k: 'pitch', type: ptype, zone: pzone, acc });
   };
 
   /* --- 表示 --- */
@@ -265,8 +313,8 @@ function View({ state: s, me, players, send, now, spectator }: GameViewProps<S, 
     } else if (pov !== 'bat') mittAt = zoneToScreen(g, pitch.x * 0.3, pitch.y * 0.3);
   } else if (pov === 'pitch' && s.phase === 'aim') {
     // キャッチャーが選んだコースに構える(自分の端末だけ)
-    const z = ZONES[pzone];
-    mittAt = zoneToScreen(g, z[0], z[1]);
+    const z = ZONES[pzone ?? 4];
+    mittAt = zoneToScreen(g, z[0], pzone == null ? 0.2 : z[1]);
   } else if (pov !== 'bat') mittAt = zoneToScreen(g, 0, 0.2);
 
   // 中央の大きな文字
@@ -428,6 +476,12 @@ function View({ state: s, me, players, send, now, spectator }: GameViewProps<S, 
         {s.phase === 'result' && pitch && (
           <div className="bb-pitchinfo">
             {PITCH_INFO[pitch.type].icon} {PITCH_INFO[pitch.type].name} {pitch.kmh}km/h {pitch.strike ? '' : '(ボール球)'}
+            {!pitch.auto && <b className={`bb-tier-tag t-${pitch.tier}`}>{TIER_LABEL[pitch.tier]}</b>}
+          </div>
+        )}
+        {pov === 'pitch' && myTier && pitch && myTier.n === pitch.n && ms < 900 && (
+          <div key={`tier-${myTier.n}`} className={`bb-tier t-${myTier.tier}`}>
+            {TIER_LABEL[myTier.tier]}
           </div>
         )}
         {s.phase === 'result' && s.last?.kind === 'hr' && <Fireworks key={s.last.n} />}
@@ -435,54 +489,76 @@ function View({ state: s, me, players, send, now, spectator }: GameViewProps<S, 
         <div className="bb-role">{spectator ? <b className="r-watch">観戦中</b> : isBatter ? <b className="r-bat">あなたは バッター</b> : <b className="r-pit">あなたは ピッチャー</b>}</div>
       </div>
 
-      {/* 操作パネル */}
+      {/* 操作パネル(1 球種 → 2 コース → 3 ゲージ の順に表示) */}
       {isPitcher && s.phase === 'aim' && t >= s.startAt && (
         <div className="bb-panel">
-          <div className="bb-types">
-            {PITCH_TYPES.map((k) => (
-              <button
-                key={k}
-                className={`bb-type ${ptype === k ? 'on' : ''}`}
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  setPtype(k);
-                  sfx.tap();
-                }}
-              >
-                <span className="ic">{PITCH_INFO[k].icon}</span>
-                {PITCH_INFO[k].name}
-              </button>
+          <div className="bb-steps">
+            {(['type', 'course', 'gauge'] as const).map((k, i) => (
+              <span key={k} className={`bb-step ${step === k ? 'on' : ''} ${['type', 'course', 'gauge'].indexOf(step) > i ? 'past' : ''}`}>
+                {i + 1} {k === 'type' ? '球種' : k === 'course' ? 'コース' : '投げる'}
+              </span>
             ))}
+            <span className="bb-steps-left">のこり {aimLeft} 秒</span>
           </div>
-          <div className="bb-panel-row">
-            <div className="bb-course-wrap">
-              <small>コース</small>
-              <CourseGrid
-                zone={pzone}
-                onPick={(z) => {
-                  setPzone(z);
-                  sfx.tap();
-                }}
-              />
-            </div>
-            <div className={`bb-pad ${thrown === s.n ? 'off' : ''}`} onPointerDown={padDown} onPointerMove={padMove} onPointerUp={padUp} onPointerCancel={() => (swipe.current = null)}>
-              {thrown === s.n ? (
-                '投げた!'
-              ) : (
-                <>
-                  <span className="bb-pad-arrow" style={{ transform: `translateY(${-Math.min(50, drag)}px)` }}>
-                    ⬆
-                  </span>
+          <div key={step} className="bb-step-body">
+            {step === 'type' && (
+              <div className="bb-types big">
+                {PITCH_TYPES.map((k) => (
+                  <button
+                    key={k}
+                    className={`bb-type ${ptype === k ? 'on' : ''}`}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      pickType(k);
+                    }}
+                  >
+                    <span className="ic">{PITCH_INFO[k].icon}</span>
+                    {PITCH_INFO[k].name}
+                    <small>{PITCH_DESC[k]}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+            {step === 'course' && (
+              <div className="bb-course-step">
+                <div className="bb-chosen">
+                  <button className="bb-back" onPointerDown={(e) => { e.preventDefault(); goStep('type'); }}>
+                    ← 球種を選び直す
+                  </button>
                   <span>
-                    上にシュッと
-                    <br />
-                    スワイプで投げる!
-                    <small>速いほど球速アップ(コースはずれやすい)</small>
-                    <small>のこり {aimLeft} 秒</small>
+                    {PITCH_INFO[ptype].icon} {PITCH_INFO[ptype].name}
                   </span>
-                </>
-              )}
-            </div>
+                </div>
+                <div className="bb-course-wrap">
+                  <small>どこに投げる?</small>
+                  <CourseGrid zone={pzone ?? -1} onPick={pickZone} />
+                </div>
+              </div>
+            )}
+            {step === 'gauge' && (
+              <div className="bb-gauge-step">
+                <div className="bb-chosen">
+                  {gaugeLocked ? (
+                    <span className="bb-back off">投球中…</span>
+                  ) : (
+                    <button className="bb-back" onPointerDown={(e) => { e.preventDefault(); goStep('course'); }}>
+                      ← 戻る
+                    </button>
+                  )}
+                  <span>
+                    {PITCH_INFO[ptype].icon} {PITCH_INFO[ptype].name} ・ {pzone != null ? ZONE_NAMES[pzone] : ''}
+                  </span>
+                </div>
+                <Gauge
+                  type={ptype}
+                  pos={gaugeAt != null ? gaugePos(ptype, t - gaugeAt) : 0.5}
+                  active={pzone != null && thrown !== s.n}
+                  done={thrown === s.n ? myTier : null}
+                  left={aimLeft}
+                  onTap={gaugeTap}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -491,7 +567,7 @@ function View({ state: s, me, players, send, now, spectator }: GameViewProps<S, 
           {s.phase === 'flight' && s.pitch
             ? s.pitch.auto
               ? `時間切れ! 自動で${PITCH_INFO[s.pitch.type].name}を投げた`
-              : `${PITCH_INFO[s.pitch.type].name}を投げた!${power != null ? `(${Math.round(power * 100)}%の力)` : ''}`
+              : `${PITCH_INFO[s.pitch.type].name}を投げた! ${TIER_LABEL[s.pitch.tier]} ${s.pitch.kmh}km/h`
             : 'あなたはピッチャー。次の球に備えよう'}
         </p>
       )}

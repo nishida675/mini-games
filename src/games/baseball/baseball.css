@@ -546,7 +546,9 @@
 .bb-pitchinfo {
   position: absolute;
   right: 3%;
-  top: 2.5%;
+  top: 10.5%;
+  max-width: 80%;
+  text-align: right;
   background: rgba(23, 59, 41, 0.88);
   color: #fff;
   font-size: 13px;
@@ -957,4 +959,230 @@
   inset: 0;
   z-index: 4;
   transition: transform 0.06s linear;
+}
+
+/* ---- 投球のタイミングゲージ ---- */
+.bb-gauge-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: #6b8f7a;
+  border: 3px solid #fff;
+  touch-action: none;
+  text-align: center;
+}
+.bb-gauge-box.on {
+  background: linear-gradient(#ff8a4d, var(--primary-dark));
+}
+.bb-gauge-box.done {
+  background: #2c6fbf;
+}
+.bb-gauge-title {
+  font-size: 18px;
+  font-weight: 900;
+}
+.bb-gauge-box.on .bb-gauge-title {
+  animation: bb-blink 0.6s ease-in-out infinite alternate;
+}
+@keyframes bb-blink {
+  to {
+    transform: scale(1.08);
+  }
+}
+.bb-gauge {
+  position: relative;
+  height: 44px;
+  border-radius: 10px;
+  background: #3b2a5a;
+  border: 2px solid #fff;
+  overflow: hidden;
+}
+.bb-gauge i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.bb-gauge .z-ok {
+  background: #e9b949;
+}
+.bb-gauge .z-good {
+  background: #7fd36b;
+}
+.bb-gauge .z-sweet {
+  background: #ff4b6e;
+  box-shadow: 0 0 8px #fff;
+}
+.bb-gauge-mark {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 6px;
+  margin-left: -3px;
+  background: #fff;
+  border: 1px solid #3a2a20;
+  border-radius: 3px;
+  box-shadow: 0 0 6px #fff;
+}
+.bb-gauge-box small {
+  font-size: 12px;
+  font-weight: bold;
+  color: #fff;
+}
+.bb-tier {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  font-size: 40px;
+  font-weight: 900;
+  white-space: nowrap;
+  -webkit-text-stroke: 2px #3a2a20;
+  text-shadow: 3px 4px 0 #3a2a20;
+  z-index: 5;
+  animation: bb-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.bb-tier.t-perfect {
+  color: #ff4b6e;
+  -webkit-text-stroke: 2px #fff;
+}
+.bb-tier.t-good {
+  color: #7fffa0;
+}
+.bb-tier.t-ok {
+  color: #ffe27a;
+}
+.bb-tier.t-wild {
+  color: #9fb3c8;
+}
+.bb-tier-tag {
+  white-space: nowrap;
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: #fff;
+  color: #3a2a20;
+}
+.bb-tier-tag.t-perfect {
+  background: #ff4b6e;
+  color: #fff;
+}
+.bb-tier-tag.t-wild {
+  background: #9fb3c8;
+}
+
+/* ---- ピッチャー操作の3段階表示 ---- */
+.bb-steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: bold;
+}
+.bb-step {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #b9d6c4;
+}
+.bb-step + .bb-step::before {
+  content: '→ ';
+  color: #b9d6c4;
+}
+.bb-step.past {
+  color: #fff;
+}
+.bb-step.on {
+  background: #ffd23f;
+  color: #3a2a20;
+}
+.bb-step.on::before {
+  color: #3a2a20;
+}
+.bb-steps-left {
+  margin-left: auto;
+  font-size: 12px;
+  color: #e8fff0;
+}
+.bb-step-body {
+  min-height: 196px;
+  animation: bb-stepin 0.28s ease-out;
+}
+@keyframes bb-stepin {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.bb-types.big {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.bb-types.big .bb-type {
+  font-size: 18px;
+  padding: 10px 4px;
+  min-height: 90px;
+}
+.bb-types.big .bb-type .ic {
+  font-size: 28px;
+}
+.bb-type small {
+  font-size: 11px;
+  font-weight: normal;
+  color: #8a7a6e;
+}
+.bb-chosen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: bold;
+  font-size: 14px;
+}
+.bb-chosen > span:last-child {
+  margin-left: auto;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.bb-back {
+  border: 2px solid #fff;
+  background: transparent;
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: bold;
+  touch-action: none;
+}
+.bb-back.off {
+  opacity: 0.6;
+}
+.bb-course-step .bb-course-wrap {
+  align-self: center;
+  width: fit-content;
+  margin: 0 auto;
+}
+.bb-course-step .bb-course {
+  grid-template-columns: 40px 62px 62px 62px 40px;
+  grid-template-rows: 28px 42px 42px 42px 28px;
+  gap: 3px;
+}
+.bb-course-step .bb-course-cell {
+  font-size: 11px;
+}
+.bb-gauge-step .bb-gauge-box {
+  min-height: 160px;
+}
+.bb-gauge-step .bb-gauge {
+  height: 56px;
+}
+.bb-gauge-step .bb-gauge-title {
+  font-size: 24px;
 }

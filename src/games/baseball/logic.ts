@@ -43,6 +43,8 @@ export interface Pitch {
   x: number;
   y: number;
   power: number;
+  /** ゲージの結果 */
+  tier: Tier;
   /** リリースからベース到達までの時間(ms) */
   flight: number;
   kmh: number;
@@ -99,7 +101,7 @@ export interface S {
   note: string;
 }
 
-export type A = { k: 'pitch'; type: PitchType; zone: number; power: number } | { k: 'bat'; n: number; res: Res; dir: number; mx?: number; my?: number };
+export type A = { k: 'pitch'; type: PitchType; zone: number; acc: number } | { k: 'bat'; n: number; res: Res; dir: number; mx?: number; my?: number };
 
 export const INNINGS = 2;
 export const AIM_MS = 12000;
@@ -154,22 +156,87 @@ export function judgeSwing(dt: number, dx: number, dy: number, p: Pitch, rnd: ()
 
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15;
 
-export function makePitch(n: number, type: PitchType, zone: number, power: number, auto: boolean): Pitch {
+/* ---------- 投球ゲージ ---------- */
+
+export type Tier = 'perfect' | 'good' | 'ok' | 'wild';
+
+/**
+ * タイミングゲージの設定(球種ごと)
+ * sweet: スイートスポットの半幅(ゲージ全体を1として) / period: マーカーが端から端まで動く時間(ms)
+ * ストレートは速く狭い(決まれば最速)、スローはゆっくり広い
+ */
+export const GAUGE: Record<PitchType, { sweet: number; period: number }> = {
+  fast: { sweet: 0.045, period: 620 },
+  curve: { sweet: 0.06, period: 760 },
+  fork: { sweet: 0.055, period: 700 },
+  slow: { sweet: 0.09, period: 1000 },
+};
+
+/** ゲージ開始から ms 後のマーカー位置(0〜1を往復) */
+export function gaugePos(type: PitchType, ms: number): number {
+  const per = GAUGE[type].period;
+  const k = ((ms % (per * 2)) + per * 2) % (per * 2);
+  return k < per ? k / per : 2 - k / per;
+}
+
+/** マーカー位置 → 精度(1=ぴったり、0=端) */
+export function gaugeAcc(type: PitchType, pos: number): number {
+  const sw = GAUGE[type].sweet;
+  const d = Math.abs(pos - 0.5);
+  if (d <= sw) return 1;
+  return clamp(1 - (d - sw) / (0.5 - sw), 0, 1);
+}
+
+export function tierOf(acc: number): Tier {
+  if (acc >= 1) return 'perfect';
+  if (acc >= 0.7) return 'good';
+  if (acc >= 0.4) return 'ok';
+  return 'wild';
+}
+
+export const TIER_LABEL: Record<Tier, string> = { perfect: 'PERFECT!', good: 'GOOD!', ok: 'まあまあ', wild: 'すっぽ抜け…' };
+
+/** 時間切れの自動投球の精度(「まあまあ」相当) */
+export const AUTO_ACC = 0.5;
+
+/** 投球を作る(ホストで計算)。acc: ゲージの精度。ぴったりほど速く、コースどおりに行く */
+export function makePitch(n: number, type: PitchType, zone: number, acc: number, auto: boolean): Pitch {
   const info = PITCH_INFO[type] ?? PITCH_INFO.fast;
   const z = ZONES[zone] ?? ZONES[4];
-  const p = clamp(power, 0, 1);
-  // 速いほどコースがずれやすい
-  const sc = 0.07 + 0.5 * p * p;
-  const x = clamp(z[0] + gauss() * sc, -2.3, 2.3);
-  const y = clamp(z[1] + gauss() * sc * 0.9, -2.3, 2.3);
+  const a = clamp(acc, 0, 1);
+  const tier = tierOf(a);
+  let x: number;
+  let y: number;
+  let power: number;
+  if (tier === 'wild') {
+    // すっぽ抜け: 大きく外れたボール球で、球も遅い
+    const wild = pickOne<[number, number]>([
+      [0, -2.1],
+      [-2.1, -0.6],
+      [2.1, -0.6],
+      [-1.9, 1.9],
+      [1.9, 1.9],
+    ]);
+    x = wild[0] + gauss() * 0.15;
+    y = wild[1] + gauss() * 0.15;
+    power = 0.1;
+  } else {
+    const sc = 0.04 + 0.9 * Math.pow(1 - a, 1.5);
+    x = z[0] + gauss() * sc;
+    y = z[1] + gauss() * sc * 0.9;
+    power = Math.pow(a, 1.3);
+  }
+  x = clamp(x, -2.3, 2.3);
+  y = clamp(y, -2.3, 2.3);
   return {
     n,
     type,
     x,
     y,
-    power: p,
-    flight: Math.round(info.base + info.range * (1 - p)),
-    kmh: Math.round(info.kmh[0] + (info.kmh[1] - info.kmh[0]) * p),
+    power,
+    tier,
+    flight: Math.round(info.base + info.range * (1 - power)),
+    kmh: Math.round(info.kmh[0] + (info.kmh[1] - info.kmh[0]) * power),
     strike: inZone(x, y),
     auto,
   };
@@ -255,16 +322,16 @@ function startAim(s: S, now: number) {
   s.until = now + ((s.idle[pitcherOf(s)] ?? 0) > 0 ? AIM_IDLE_MS : AIM_MS);
 }
 
-export function throwPitch(s: S, type: PitchType, zone: number, power: number, now: number, auto: boolean) {
+export function throwPitch(s: S, type: PitchType, zone: number, acc: number, now: number, auto: boolean) {
   s.n += 1;
-  s.pitch = makePitch(s.n, type, zone, power, auto);
+  s.pitch = makePitch(s.n, type, zone, acc, auto);
   s.phase = 'flight';
   s.until = now + WINDUP + s.pitch.flight + BAT_GRACE;
 }
 
 export function autoPitch(s: S, now: number) {
   const zone = Math.random() < 0.7 ? Math.floor(Math.random() * 9) : 9 + Math.floor(Math.random() * 4);
-  throwPitch(s, pickOne(PITCH_TYPES), zone, 0.3 + Math.random() * 0.3, now, true);
+  throwPitch(s, pickOne(PITCH_TYPES), zone, AUTO_ACC, now, true);
 }
 
 const RESULT_MS: Record<Kind, number> = { hr: 4200, hit: 3000, out: 2700, foul: 2300, whiff: 2100, k: 2700, strike: 2000, ball: 1900, walk: 2500, free: 2000 };
@@ -449,7 +516,7 @@ export function actionState(s: S, a: A, from: string, now: number): boolean {
     const type = PITCH_TYPES.includes(a.type) ? a.type : 'fast';
     const zone = Number.isInteger(a.zone) && a.zone >= 0 && a.zone < ZONES.length ? a.zone : 4;
     s.idle[from] = 0;
-    throwPitch(s, type, zone, Number(a.power) || 0, now, false);
+    throwPitch(s, type, zone, Number.isFinite(Number(a.acc)) ? clamp(Number(a.acc), 0, 1) : AUTO_ACC, now, false);
     return true;
   }
   if (a.k === 'bat') {
