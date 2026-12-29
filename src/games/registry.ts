@@ -1,6 +1,9 @@
+import { baseball } from './baseball';
 import { mash } from './mash';
 import { numbertouch } from './numbertouch';
+import { pk } from './pk';
 import { quickdraw } from './quickdraw';
+import { race } from './race';
 import { stopwatch } from './stopwatch';
 import type { GameDef } from './types';
 
@@ -8,7 +11,7 @@ import type { GameDef } from './types';
 export const duelGames = () => GAMES.filter((g) => g.format === '1v1' || g.duel);
 
 /** ミニゲーム一覧。ここに足すとフリープレイにもパーティーモードにも出る */
-export const GAMES: GameDef[] = [mash, stopwatch, numbertouch, quickdraw];
+export const GAMES: GameDef[] = [mash, stopwatch, numbertouch, quickdraw, pk, baseball, race];
 
 export const gameById = (id: string): GameDef | undefined => GAMES.find((g) => g.id === id);
 

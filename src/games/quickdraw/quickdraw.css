@@ -1,0 +1,439 @@
+/* 早撃ちドン:1人称視点(プレイヤー用)。観戦者用の横向き表示は styles.css の「早撃ちドン(西部劇)」 */
+
+.west.fp .sun {
+  top: 10%;
+}
+
+.west.fp .mesa {
+  bottom: 44%;
+}
+
+.west.fp .ground {
+  height: 44%;
+}
+
+.west.fp .cactus {
+  bottom: 42%;
+}
+
+.west.fp .tumbleweed {
+  bottom: 16%;
+  width: 52px;
+  height: 52px;
+  animation-duration: 4.5s;
+}
+
+/* 待っている間は画面全体がほんの少しだけ呼吸するように揺れて緊張感を出す */
+.west.fp.tense {
+  animation: fp-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes fp-breathe {
+  50% {
+    transform: scale(1.012) translateY(-2px);
+  }
+}
+
+/* 砂ぼこりの風 */
+.fp-wind {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.fp-wind i {
+  position: absolute;
+  left: -40%;
+  height: 2px;
+  width: 30%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 245, 220, 0.8), transparent);
+  animation: fp-wind 2.6s linear infinite;
+}
+
+.fp-wind i:nth-child(1) {
+  top: 48%;
+}
+
+.fp-wind i:nth-child(2) {
+  top: 62%;
+  animation-delay: 0.9s;
+  animation-duration: 3.1s;
+}
+
+.fp-wind i:nth-child(3) {
+  top: 74%;
+  animation-delay: 1.7s;
+  animation-duration: 2.2s;
+}
+
+@keyframes fp-wind {
+  to {
+    left: 120%;
+  }
+}
+
+/* ---- 相手(正面) ---- */
+
+.fp-opp-pos {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  width: 150px;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 20;
+}
+
+.fp-opp {
+  position: relative;
+  width: 150px;
+  transform-origin: 50% 96%;
+}
+
+.fp-opp-body {
+  display: block;
+  margin-top: 12px;
+}
+
+.fp-opp-head {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 86px;
+  margin-left: -43px;
+  z-index: 1;
+}
+
+.fp-opp-head .hat {
+  position: absolute;
+  left: -17px;
+  top: -30px;
+  width: 120px;
+}
+
+.fp-arm-shoot {
+  display: none;
+}
+
+.fp-opp-muzzle {
+  opacity: 0;
+  transform-origin: 66px 74px;
+}
+
+/* 構えて小さく揺れる */
+.fp-opp.pose-ready {
+  animation: fp-sway 1.6s ease-in-out infinite;
+}
+
+@keyframes fp-sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg) translateY(-2px);
+  }
+}
+
+.fp-opp.pose-shoot .fp-arm-ready {
+  display: none;
+}
+
+.fp-opp.pose-shoot .fp-arm-shoot {
+  display: inline;
+}
+
+.fp-opp.pose-shoot .fp-opp-muzzle {
+  animation: fp-oppflash 0.45s ease-out;
+}
+
+@keyframes fp-oppflash {
+  0% {
+    opacity: 1;
+    transform: scale(1.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* 撃たれて、よろけてから横に倒れる */
+.fp-opp.pose-down {
+  animation: fp-fall 1.1s ease-in forwards;
+}
+
+@keyframes fp-fall {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(8px) rotate(7deg);
+  }
+  45% {
+    transform: translateX(-6px) rotate(-5deg);
+  }
+  60% {
+    transform: translate(14px, 2px) rotate(-24deg);
+  }
+  100% {
+    transform: translate(40px, 12px) rotate(-62deg) scale(0.92);
+    opacity: 0.9;
+  }
+}
+
+.fp-opp.pose-down .fp-opp-body {
+  filter: grayscale(0.6);
+}
+
+.fp-opp.pose-down .hat {
+  animation: hatfly 0.8s ease-out forwards;
+}
+
+.fp-opp.pose-foul {
+  animation: shake 0.15s 4;
+}
+
+.fp-opp-name {
+  margin-top: 2px;
+  font-weight: bold;
+  font-size: 13px;
+  color: #3a2418;
+  background: rgba(255, 248, 234, 0.85);
+  border-radius: 8px;
+  padding: 0 8px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fp-opp-pos .shot-label {
+  margin-top: 4px;
+}
+
+/* ---- 自分の手とピストル ---- */
+
+.fp-gun {
+  position: absolute;
+  left: 44%;
+  bottom: -6%;
+  width: 50%;
+  max-width: 230px;
+  z-index: 70;
+  transform-origin: 60% 100%;
+  pointer-events: none;
+}
+
+.fp-gun svg {
+  display: block;
+  overflow: visible;
+}
+
+.fp-gun-muzzle,
+.fp-gun-smoke {
+  opacity: 0;
+}
+
+.fp-gun-muzzle {
+  transform-origin: 83px 22px;
+}
+
+.fp-gun.st-idle {
+  animation: fp-aim 2.4s ease-in-out infinite;
+}
+
+@keyframes fp-aim {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate(-3px, 4px) rotate(-5deg);
+  }
+}
+
+/* 撃った反動で跳ね上がる */
+.fp-gun.st-fired {
+  animation: fp-recoil 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes fp-recoil {
+  0% {
+    transform: rotate(-6deg);
+  }
+  15% {
+    transform: translateY(-34px) rotate(-22deg);
+  }
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+}
+
+.fp-gun.st-fired .fp-gun-muzzle {
+  animation: fp-myflash 0.35s ease-out;
+}
+
+@keyframes fp-myflash {
+  0% {
+    opacity: 1;
+    transform: scale(1.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/* フライング:暴発して銃がしょんぼり下を向く */
+.fp-gun.st-foul {
+  animation: fp-droop 0.9s ease-out forwards;
+}
+
+@keyframes fp-droop {
+  0% {
+    transform: rotate(-6deg);
+  }
+  15% {
+    transform: translateY(-16px) rotate(-14deg);
+  }
+  100% {
+    transform: translateY(40px) rotate(28deg);
+    filter: grayscale(0.5);
+  }
+}
+
+.fp-gun.st-foul .fp-gun-muzzle {
+  animation: fp-myflash 0.25s ease-out;
+}
+
+.fp-gun.st-foul .fp-gun-smoke {
+  animation: fp-smoke 1.6s ease-out forwards;
+}
+
+@keyframes fp-smoke {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(1.6);
+  }
+}
+
+/* 撃たれた:銃を取り落とす */
+.fp-gun.st-hit {
+  animation: fp-drop 0.8s 0.12s ease-in forwards;
+}
+
+@keyframes fp-drop {
+  to {
+    transform: translateY(70%) rotate(35deg);
+  }
+}
+
+.fp-my-label {
+  position: absolute;
+  left: 8px;
+  bottom: 10px;
+  z-index: 75;
+}
+
+/* ---- 撃たれたとき(赤いフラッシュ+揺れ+ヒビ) ---- */
+
+.west.fp.fp-hit {
+  animation: fp-shake 0.5s 0.12s;
+}
+
+@keyframes fp-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translate(-10px, 6px) rotate(-1.5deg);
+  }
+  30% {
+    transform: translate(9px, -5px) rotate(1.2deg);
+  }
+  45% {
+    transform: translate(-7px, 3px);
+  }
+  60% {
+    transform: translate(5px, -2px);
+  }
+  80% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+.fp-hit-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  opacity: 0;
+  animation: fp-hitin 0.2s 0.12s forwards;
+}
+
+.fp-hit-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 60, 40, 0.15) 30%, rgba(200, 20, 20, 0.55) 100%);
+}
+
+.fp-hit-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 40, 30, 0.6);
+  animation: fp-redflash 0.5s 0.12s ease-out forwards;
+}
+
+@keyframes fp-hitin {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fp-redflash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.fp-crack {
+  position: absolute;
+  left: 18%;
+  top: 30%;
+  width: 64%;
+  height: 46%;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+}
+
+/* ---- 1本ごとの結果表示 ---- */
+
+.qd-text.fp-result {
+  font-size: 64px;
+  animation: countpop 0.4s;
+}
+
+.qd-text.fp-result.win {
+  color: #ffd23f;
+  text-shadow: 3px 3px 0 #3a2418, -2px -2px 0 #3a2418;
+}
+
+.qd-text.fp-result.lose {
+  font-size: 52px;
+  color: #fff;
+  text-shadow: 3px 3px 0 #7a1010, -2px -2px 0 #3a2418;
+}

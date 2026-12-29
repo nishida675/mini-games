@@ -1,0 +1,960 @@
+/* ホームラン対決 */
+.baseball {
+  background: #20553a;
+  gap: 6px;
+  padding: 8px 10px 12px;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---- スコアボード ---- */
+.bb-board {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  background: #173b29;
+  border: 3px solid #0e2619;
+  border-radius: 12px;
+  padding: 6px 8px;
+  box-shadow: inset 0 0 0 1px #3c7a57;
+}
+.bb-board-rows {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.bb-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  height: 28px;
+}
+.bb-row.me .bb-name {
+  color: #ffe27a;
+}
+.bb-bat-mark {
+  width: 10px;
+  color: #ffd23f;
+  font-size: 11px;
+}
+.bb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: bold;
+}
+.bb-cell {
+  width: 22px;
+  text-align: center;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  color: #ffe9a8;
+  background: #0e2619;
+  border-radius: 4px;
+}
+.bb-cell.total {
+  width: 28px;
+  font-size: 18px;
+  color: #fff;
+  background: #c0392b;
+}
+.bb-derby {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 12px;
+}
+.bb-derby b {
+  font-size: 20px;
+  color: #ffd23f;
+}
+.bb-derby small {
+  font-size: 11px;
+  letter-spacing: -1px;
+  color: #cfe8d8;
+}
+.bb-board-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 64px;
+}
+.bb-inning {
+  font-weight: bold;
+  font-size: 14px;
+  color: #ffd23f;
+  white-space: nowrap;
+}
+.bb-bso {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: bold;
+}
+.bb-bso span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.bb-lamps {
+  display: inline-flex;
+  gap: 2px;
+}
+.bb-lamps i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #0b1f14;
+  border: 1px solid #3c7a57;
+}
+.bb-lamps i.b {
+  background: #4ddc6a;
+}
+.bb-lamps i.s {
+  background: #ffd23f;
+}
+.bb-lamps i.o {
+  background: #ff4b3a;
+}
+.bb-diamond {
+  position: relative;
+  width: 40px;
+  align-self: center;
+  height: 40px;
+}
+.bb-diamond i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #0b1f14;
+  border: 1.5px solid #6fae87;
+  transform: rotate(45deg);
+}
+.bb-diamond i.on {
+  background: #ffd23f;
+  border-color: #fff3b0;
+}
+.bb-diamond .b2 {
+  left: 14px;
+  top: 2px;
+}
+.bb-diamond .b3 {
+  left: 2px;
+  top: 15px;
+}
+.bb-diamond .b1 {
+  left: 26px;
+  top: 15px;
+}
+
+/* ---- 実況 ---- */
+.bb-call {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 5px 8px;
+  min-height: 40px;
+  font-weight: bold;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.bb-mic {
+  flex: none;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.bb-call-text {
+  animation: bb-callin 0.25s ease-out;
+}
+@keyframes bb-callin {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+/* ---- フィールド ---- */
+.bb-field {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 360 / 420;
+  border-radius: 14px;
+  overflow: hidden;
+  touch-action: none;
+  container-type: inline-size;
+  flex: none;
+}
+.bb-field.shake {
+  animation: bb-shake 0.35s;
+}
+@keyframes bb-shake {
+  20% {
+    transform: translate(-5px, 2px);
+  }
+  40% {
+    transform: translate(5px, -2px);
+  }
+  60% {
+    transform: translate(-3px, 1px);
+  }
+  80% {
+    transform: translate(3px, 0);
+  }
+}
+.bb-ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.bb-field > * {
+  pointer-events: none;
+}
+
+/* ピッチャー */
+.bb-pitcher-pos {
+  position: absolute;
+  width: 15%;
+  transform: translate(-50%, -100%);
+}
+.bb-pitcher {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.25;
+}
+.bb-pitcher-body {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+.bb-pitcher-head {
+  position: absolute;
+  left: 50%;
+  top: -6%;
+  width: 74%;
+  transform: translateX(-50%);
+}
+.bb-pitcher-head > svg:first-child {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.bb-cap {
+  position: absolute;
+  left: 4%;
+  top: -12%;
+  width: 92%;
+}
+.bb-pitcher-arm {
+  position: absolute;
+  right: -2%;
+  bottom: 24%;
+  width: 30%;
+  transform-origin: 50% 90%;
+  transition: transform 0.25s;
+}
+.bb-pitcher.pose-windup .bb-pitcher-arm {
+  transform: rotate(-150deg) translateY(4px);
+  transition: transform 0.5s ease-in;
+}
+.bb-pitcher.pose-throw .bb-pitcher-arm {
+  transform: rotate(60deg);
+  transition: transform 0.1s ease-out;
+}
+.bb-pitcher.pose-windup .bb-pitcher-body {
+  transform: translateY(-3%) rotate(-4deg);
+  transition: transform 0.4s;
+}
+.bb-pitcher.pose-throw .bb-pitcher-body {
+  transform: rotate(5deg);
+  transition: transform 0.1s;
+}
+.bb-pitcher.pose-throw .bb-pitcher-arm svg circle {
+  opacity: 0;
+}
+
+/* バッター */
+.bb-batter-pos {
+  position: absolute;
+  width: 27%;
+}
+.bb-batter {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 160;
+}
+.bb-batter-body {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+.bb-batter-head {
+  position: absolute;
+  left: 22%;
+  top: 0;
+  width: 58%;
+}
+.bb-batter-head > svg:first-child {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.bb-helmet {
+  position: absolute;
+  left: -2%;
+  top: -14%;
+  width: 104%;
+}
+.bb-bat-arm {
+  position: absolute;
+  left: 40%;
+  top: 38%;
+  width: 100%;
+  transform-origin: 26% 50%;
+  transform: rotate(-125deg);
+}
+.bb-bat-arm.swing {
+  animation: bb-swing 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes bb-swing {
+  0% {
+    transform: rotate(-125deg);
+  }
+  55% {
+    transform: rotate(10deg) scaleX(1.05);
+  }
+  100% {
+    transform: rotate(70deg);
+  }
+}
+
+/* ストライクゾーン */
+.bb-zone {
+  position: absolute;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.bb-zone i {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.35);
+}
+.bb-zone .v1,
+.bb-zone .v2 {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.bb-zone .v1 {
+  left: 33.3%;
+}
+.bb-zone .v2 {
+  left: 66.6%;
+}
+.bb-zone .h1,
+.bb-zone .h2 {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.bb-zone .h1 {
+  top: 33.3%;
+}
+.bb-zone .h2 {
+  top: 66.6%;
+}
+
+/* ボール */
+.bb-ball {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 35%, #e9e4d8 75%, #c9c1ae);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  min-width: 5px;
+}
+.bb-ball::after {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-left: 2px solid #d33;
+  border-right: 2px solid #d33;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+.bb-mitt {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: left 0.25s, top 0.25s;
+}
+.bb-mitt.catch {
+  animation: bb-mitt 0.25s ease-out;
+  transition: none;
+}
+@keyframes bb-mitt {
+  0% {
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+}
+.bb-tapmark {
+  position: absolute;
+  width: 16%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 4px solid #ffd23f;
+  border-radius: 50%;
+  animation: bb-tap 0.5s ease-out forwards;
+}
+@keyframes bb-tap {
+  from {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.3);
+    opacity: 0;
+  }
+}
+
+/* 打球 */
+.bb-hitball {
+  position: absolute;
+  width: 8%;
+  aspect-ratio: 1;
+  margin: -4% 0 0 -4%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 40%, #ddd6c4);
+  box-shadow: 0 0 10px #fff;
+  animation-fill-mode: forwards;
+  animation-timing-function: cubic-bezier(0.15, 0.7, 0.35, 1);
+}
+.bb-hitball.fly-hr {
+  animation-name: bb-fly-hr;
+  animation-duration: 1.4s;
+}
+.bb-hitball.fly-hit {
+  animation-name: bb-fly-hit;
+  animation-duration: 1.1s;
+}
+.bb-hitball.fly-out {
+  animation-name: bb-fly-out;
+  animation-duration: 1.5s;
+  animation-timing-function: linear;
+}
+.bb-hitball.fly-foul {
+  animation-name: bb-fly-foul;
+  animation-duration: 0.9s;
+}
+@keyframes bb-fly-hr {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.12);
+    opacity: 0.9;
+  }
+}
+@keyframes bb-fly-hit {
+  70% {
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+  85% {
+    transform: translate(calc(var(--dx) * 1.04), calc(var(--dy) * 1.06)) scale(0.28);
+  }
+  to {
+    transform: translate(calc(var(--dx) * 1.1), calc(var(--dy) * 1.08)) scale(0.25);
+  }
+}
+@keyframes bb-fly-out {
+  45% {
+    transform: translate(calc(var(--dx) * 0.7), -78cqw) scale(0.25);
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.22);
+  }
+}
+@keyframes bb-fly-foul {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.4);
+    opacity: 0.6;
+  }
+}
+
+/* 大きな文字 */
+.bb-big {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-size: 44px;
+  font-weight: 900;
+  white-space: nowrap;
+  color: #fff;
+  -webkit-text-stroke: 2px #3a2a20;
+  text-shadow: 3px 4px 0 #3a2a20;
+  animation: bb-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+  z-index: 5;
+}
+.bb-big.k-hr {
+  font-size: 50px;
+  color: #ffd23f;
+  -webkit-text-stroke: 2px #b3261e;
+  text-shadow: 3px 4px 0 #b3261e, 0 0 24px #fff;
+}
+.bb-big.k-hit,
+.bb-big.k-walk {
+  color: #7fffa0;
+}
+.bb-big.k-k {
+  font-size: 58px;
+  color: #ff4b3a;
+  -webkit-text-stroke: 2px #fff;
+  text-shadow: 4px 5px 0 #3a2a20;
+}
+.bb-big.k-ball,
+.bb-big.k-free {
+  color: #8fd0ff;
+  font-size: 38px;
+}
+.bb-big.k-out,
+.bb-big.k-whiff,
+.bb-big.k-strike {
+  color: #ffe27a;
+}
+@keyframes bb-pop {
+  from {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.bb-pitchinfo {
+  position: absolute;
+  right: 3%;
+  top: 2.5%;
+  background: rgba(23, 59, 41, 0.88);
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+  padding: 4px 8px;
+  border-radius: 8px;
+  z-index: 4;
+}
+
+.bb-role {
+  position: absolute;
+  left: 3%;
+  top: 2.5%;
+  font-size: 13px;
+  z-index: 4;
+}
+.bb-role b {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #fff;
+}
+.bb-role .r-bat {
+  background: #c0392b;
+}
+.bb-role .r-watch {
+  background: #555;
+}
+.bb-role .r-pit {
+  background: #2c6fbf;
+}
+
+/* 交代・試合終了 */
+.bb-banner {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 34%;
+  background: rgba(23, 59, 41, 0.94);
+  border: 3px solid #ffd23f;
+  border-radius: 16px;
+  padding: 14px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 6;
+  animation: bb-pop2 0.4s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.bb-banner b {
+  font-size: 24px;
+  color: #ffd23f;
+}
+.bb-banner span {
+  font-size: 17px;
+}
+.bb-banner.end b {
+  font-size: 28px;
+}
+@keyframes bb-pop2 {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+
+/* 花火 */
+.bb-fireworks {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.bb-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.bb-burst i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow: 0 0 6px currentColor;
+  animation: bb-spark 1.2s ease-out forwards;
+}
+@keyframes bb-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0) scale(1.2);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(54px) translateY(14px) scale(0.4);
+  }
+}
+
+/* ---- 操作パネル ---- */
+.bb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bb-types {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.bb-type {
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: bold;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  touch-action: none;
+}
+.bb-type .ic {
+  font-size: 20px;
+  line-height: 1.1;
+}
+.bb-type.on {
+  border-color: #ffd23f;
+  background: #fff3c4;
+  box-shadow: 0 3px 0 #c99a00;
+}
+.bb-pad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 84px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: linear-gradient(#ff8a4d, var(--primary-dark));
+  border: 3px solid #fff;
+  font-size: 17px;
+  font-weight: bold;
+  touch-action: none;
+  line-height: 1.3;
+}
+.bb-pad small {
+  display: block;
+  font-size: 11px;
+  font-weight: normal;
+  opacity: 0.95;
+}
+.bb-pad.off {
+  justify-content: center;
+  background: #6b8f7a;
+}
+.bb-pad-arrow {
+  font-size: 40px;
+  animation: bb-arrow 1s ease-in-out infinite;
+}
+@keyframes bb-arrow {
+  50% {
+    margin-top: -14px;
+  }
+}
+.baseball .bb-hint {
+  color: #e8fff0;
+  font-weight: bold;
+  margin: 2px 0;
+  font-size: 15px;
+}
+
+/* ---- 視点ごとの部品 ---- */
+.bb-batter-pos.far {
+  z-index: 2;
+}
+.bb-catcher-pos {
+  position: absolute;
+  transform: translate(-50%, -100%);
+}
+.pov-pitch .bb-zone {
+  border-width: 2px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.pov-pitch .bb-mitt {
+  z-index: 1;
+}
+.bb-banner-role {
+  font-weight: bold;
+  color: #fff;
+  background: #c0392b;
+  border-radius: 999px;
+  align-self: center;
+  padding: 2px 12px;
+}
+
+/* ピッチャー視点: 手前の自分の手とグローブ */
+.bb-hand-fg {
+  position: absolute;
+  right: 2%;
+  bottom: -8%;
+  width: 34%;
+  z-index: 4;
+  transform-origin: 70% 100%;
+  transition: transform 0.3s;
+}
+.bb-hand-fg.pose-windup {
+  transform: translate(18%, 30%) rotate(30deg);
+  transition: transform 0.55s ease-in;
+}
+.bb-hand-fg.pose-throw {
+  transform: translate(-30%, -22%) rotate(-22deg) scale(0.85);
+  transition: transform 0.12s ease-out;
+}
+.bb-hand-fg.pose-throw .bb-hand-ball {
+  opacity: 0;
+}
+.bb-glove-fg {
+  position: absolute;
+  left: -4%;
+  bottom: -6%;
+  width: 32%;
+  z-index: 4;
+  transition: transform 0.3s;
+}
+.bb-glove-fg.pose-windup {
+  transform: translate(8%, -10%) rotate(-8deg);
+}
+.bb-glove-fg.pose-throw {
+  transform: translate(-25%, 20%) rotate(-20deg);
+}
+
+/* バッター視点: 手前の自分のバット */
+.bb-batpov {
+  position: absolute;
+  left: 66%;
+  top: 46%;
+  width: 34%;
+  z-index: 4;
+  transform-origin: 48% 78%;
+  transform: rotate(18deg);
+}
+.bb-batpov.swing {
+  animation: bb-batpov 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes bb-batpov {
+  0% {
+    transform: rotate(18deg);
+  }
+  45% {
+    transform: translate(-40%, -6%) rotate(-95deg);
+  }
+  100% {
+    transform: translate(-70%, 2%) rotate(-160deg);
+  }
+}
+
+/* ピッチャー視点の打球: こちらへ向かってくる/頭上を越える */
+.bb-hitball.p {
+  width: 3.4%;
+  margin: -1.7% 0 0 -1.7%;
+  z-index: 5;
+}
+.bb-hitball.p.fly-hr {
+  animation-name: bb-pfly-hr;
+  animation-duration: 1.1s;
+  animation-timing-function: ease-in;
+}
+.bb-hitball.p.fly-hit {
+  animation-name: bb-pfly-hit;
+  animation-duration: 0.8s;
+  animation-timing-function: ease-in;
+}
+.bb-hitball.p.fly-out {
+  animation-name: bb-pfly-out;
+  animation-duration: 1.4s;
+  animation-timing-function: linear;
+}
+.bb-hitball.p.fly-foul {
+  animation-name: bb-pfly-foul;
+  animation-duration: 0.9s;
+}
+@keyframes bb-pfly-hr {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(5);
+  }
+}
+@keyframes bb-pfly-hit {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(4);
+  }
+}
+@keyframes bb-pfly-out {
+  45% {
+    transform: translate(calc(var(--dx) * 0.6), -40cqw) scale(2.4);
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(1.6);
+  }
+}
+@keyframes bb-pfly-foul {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(1.2);
+    opacity: 0.6;
+  }
+}
+
+/* ピッチャーの操作パネル */
+.bb-panel-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.bb-course-wrap {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 12px;
+  padding: 4px 6px 6px;
+}
+.bb-course-wrap small {
+  font-size: 11px;
+  font-weight: bold;
+}
+.bb-course {
+  display: grid;
+  grid-template-columns: 26px 40px 40px 40px 26px;
+  grid-template-rows: 22px 34px 34px 34px 22px;
+  gap: 2px;
+}
+.bb-course-cell {
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 6px;
+  padding: 0;
+  font-size: 10px;
+  font-weight: bold;
+  color: #2c6fbf;
+  touch-action: none;
+}
+.bb-course-cell.ball {
+  background: rgba(150, 190, 255, 0.55);
+  color: #fff;
+  writing-mode: horizontal-tb;
+}
+.bb-course-cell.on {
+  border-color: #ffd23f;
+  background: #ffd23f;
+  box-shadow: 0 0 10px #ffd23f;
+  color: #3a2a20;
+}
+.bb-panel-row .bb-pad {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+  padding: 6px 8px;
+  font-size: 16px;
+}
+
+/* ---- バットの当たる範囲(ミートゾーン) ---- */
+.bb-meet {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 3px solid;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+  z-index: 3;
+  transition: box-shadow 0.15s, background 0.15s;
+}
+.bb-meet i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30%;
+  height: 30%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+  box-shadow: 0 0 0 2px #fff;
+}
+.bb-meet.hold {
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 3px #fff, 0 0 14px rgba(255, 255, 255, 0.9);
+}
+.bb-meet.swung {
+  animation: bb-meet-swing 0.45s ease-out;
+}
+@keyframes bb-meet-swing {
+  0% {
+    transform: translate(-50%, -50%) scale(1.25);
+    background: rgba(255, 230, 120, 0.7);
+  }
+}
+.bb-batpov-follow {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  transition: transform 0.06s linear;
+}
