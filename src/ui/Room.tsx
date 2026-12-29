@@ -124,7 +124,7 @@ function Lobby({ client, state }: { client: RoomClient; state: RoomState }) {
                     <span>
                       <b>{game.title}</b>
                       <small>
-                        {game.format === '1v1' ? '1対1' + (online.length > 2 ? '(トーナメント)' : '') : game.format === 'team' ? 'チーム戦' : `${game.minPlayers}〜${game.maxPlayers}人`}
+                        {game.format === '1v1' ? '1対1' + (online.length > 2 ? '(トーナメント)' : '') : game.format === 'team' ? 'チーム戦' : `${game.minPlayers}〜${game.maxPlayers}人` + (online.length > game.maxPlayers ? '(組分けして同時に)' : '')}
                         {!ok && ' ・ 人数が合いません'}
                       </small>
                     </span>

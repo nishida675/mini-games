@@ -4,6 +4,9 @@ import { quickdraw } from './quickdraw';
 import { stopwatch } from './stopwatch';
 import type { GameDef } from './types';
 
+/** 対決マス(1対1)で使えるゲーム */
+export const duelGames = () => GAMES.filter((g) => g.format === '1v1' || g.duel);
+
 /** ミニゲーム一覧。ここに足すとフリープレイにもパーティーモードにも出る */
 export const GAMES: GameDef[] = [mash, stopwatch, numbertouch, quickdraw];
 
@@ -13,5 +16,5 @@ export const gameById = (id: string): GameDef | undefined => GAMES.find((g) => g
 export function playableWith(g: GameDef, n: number): boolean {
   if (g.format === '1v1') return n >= 2;
   if (g.format === 'team') return n >= 4 && n % 2 === 0 && n <= g.maxPlayers;
-  return n >= g.minPlayers && n <= g.maxPlayers;
+  return n >= g.minPlayers; // 上限を超えたら組分け(session.groupPlayers)
 }

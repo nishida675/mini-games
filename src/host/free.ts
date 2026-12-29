@@ -1,7 +1,7 @@
 import { gameById } from '../games/registry';
 import { shuffle } from '../lib/rng';
 import type { FreeActivity } from '../types';
-import { createSession, groupPlayers, matchWinners } from './session';
+import { createSession, groupPlayers, matchWinners, mergedRanking } from './session';
 
 /** フリープレイ: 1つのゲームを通常版で遊ぶ。1対1を3人以上で遊ぶときはトーナメント */
 export function startFree(gameId: string, players: string[], now: number): FreeActivity {
@@ -13,7 +13,7 @@ export function startFree(gameId: string, players: string[], now: number): FreeA
 function startRound(act: FreeActivity, now: number) {
   const def = gameById(act.gameId)!;
   act.round += 1;
-  const { groups, spectators } = def.format === '1v1' ? pairs(act.alive) : groupPlayers(def.format, act.alive);
+  const { groups, spectators } = def.format === '1v1' ? pairs(act.alive) : groupPlayers(def.format, act.alive, def.maxPlayers);
   const tournament = def.format === '1v1' && (act.round > 1 || act.alive.length > 2);
   const title = !tournament ? def.title : act.alive.length === 2 ? '決勝' : `トーナメント ${act.round}回戦`;
   act.session = createSession(act.gameId, 'full', groups, spectators, now, title);
@@ -31,8 +31,8 @@ export function freeNext(act: FreeActivity, now: number) {
   if (!s || s.phase !== 'result' || act.final) return;
   const def = gameById(act.gameId)!;
   if (def.format !== '1v1') {
-    const r = s.matches[0].ranking!;
-    act.final = def.format === 'team' ? r : [...r, ...(s.spectators.length ? [s.spectators] : [])];
+    const r = def.format === 'team' ? s.matches[0].ranking! : mergedRanking(s);
+    act.final = [...r, ...(s.spectators.length ? [s.spectators] : [])];
     return;
   }
   const winners = matchWinners(s);

@@ -5,9 +5,14 @@ import type { GameMode, Match, Session } from '../types';
 const INTRO_TIMEOUT = 30000;
 
 /** 参加者を試合に分ける(全員戦 / 1対1ペア / 2チーム) */
-export function groupPlayers(format: 'ffa' | '1v1' | 'team', players: string[]): { groups: { players: string[]; teams?: string[][] }[]; spectators: string[] } {
+export function groupPlayers(format: 'ffa' | '1v1' | 'team', players: string[], maxPlayers = 99): { groups: { players: string[]; teams?: string[][] }[]; spectators: string[] } {
   const ps = shuffle(players);
-  if (format === 'ffa') return { groups: [{ players: ps }], spectators: [] };
+  if (format === 'ffa') {
+    // 上限を超えたら、できるだけ同じ人数になるように組分け
+    const k = Math.ceil(ps.length / maxPlayers);
+    const groups = Array.from({ length: k }, (_, i) => ({ players: ps.filter((_, j) => j % k === i) }));
+    return { groups, spectators: [] };
+  }
   if (format === 'team') {
     const half = Math.floor(ps.length / 2);
     const teams = [ps.slice(0, half), ps.slice(half, half * 2)];
@@ -96,4 +101,24 @@ export function sessionTick(s: Session, now: number, connected: (id: string) => 
 /** 1対1の試合の勝者 */
 export function matchWinners(s: Session): string[] {
   return s.matches.flatMap((m) => m.ranking?.[0] ?? []);
+}
+
+/** 試合内の順位(1始まり)を返す */
+export function placesOf(ranking: string[][]): Record<string, number> {
+  const out: Record<string, number> = {};
+  let place = 1;
+  for (const g of ranking) {
+    for (const id of g) out[id] = place;
+    place += g.length;
+  }
+  return out;
+}
+
+/** 組分けした試合の順位を「各組の同じ順位どうし」でまとめる */
+export function mergedRanking(s: Session): string[][] {
+  const places: Record<string, number> = {};
+  for (const m of s.matches) Object.assign(places, placesOf(m.ranking ?? []));
+  const byPlace = new Map<number, string[]>();
+  for (const [id, p] of Object.entries(places)) byPlace.set(p, [...(byPlace.get(p) ?? []), id]);
+  return [...byPlace.entries()].sort((a, b) => a[0] - b[0]).map(([, ids]) => ids);
 }

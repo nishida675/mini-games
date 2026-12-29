@@ -99,10 +99,11 @@ function Intro({ client, state, session }: { client: RoomClient; state: RoomStat
           <li key={l}>{l}</li>
         ))}
       </ol>
-      {(def.format !== 'ffa' || session.spectators.length > 0) && (
+      {(def.format !== 'ffa' || session.matches.length > 1 || session.spectators.length > 0) && (
         <div className="card matchups">
-          {session.matches.map((m) => (
+          {session.matches.map((m, gi) => (
             <div key={m.id} className="matchup">
+              {def.format === 'ffa' && session.matches.length > 1 && <b className="group-label">{gi + 1}組</b>}
               {m.teams
                 ? m.teams.map((team, i) => (
                     <span key={i} className="team">
@@ -113,7 +114,7 @@ function Intro({ client, state, session }: { client: RoomClient; state: RoomStat
                   ))
                 : m.players.map((id, i) => (
                     <span key={id}>
-                      {i > 0 && <b className="vs">VS</b>}
+                      {i > 0 && <b className="vs">{def.format === 'ffa' ? '・' : 'VS'}</b>}
                       <PlayerTag p={state.players.find((p) => p.id === id)} size={30} you={id === me} />
                     </span>
                   ))}

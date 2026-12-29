@@ -1,5 +1,5 @@
-import { GAMES, gameById, playableWith } from '../games/registry';
-import { createSession, groupPlayers, sessionAction, sessionTick } from '../host/session';
+import { duelGames, GAMES, gameById, playableWith } from '../games/registry';
+import { createSession, groupPlayers, placesOf, sessionAction, sessionTick } from '../host/session';
 import { pick, randInt, shuffle } from '../lib/rng';
 import type { Session } from '../types';
 import { BOARD, CROWN_PRICE, ITEMS, MAX_ITEMS, START_COINS, type ItemId } from './board';
@@ -242,7 +242,7 @@ function startMinigame(p: PartyState, now: number, names: Names) {
   const pool = cands.length > 1 ? cands.filter((g) => g.id !== p.lastGameId) : cands;
   const g = pick(pool);
   p.lastGameId = g.id;
-  const { groups, spectators } = groupPlayers(g.format, p.order);
+  const { groups, spectators } = groupPlayers(g.format, p.order, g.maxPlayers);
   p.session = createSession(g.id, 'party', groups, spectators, now, `ミニゲーム! ${g.title}`);
   p.sessionKind = 'minigame';
   p.phase = 'session';
@@ -253,8 +253,7 @@ function startMinigame(p: PartyState, now: number, names: Names) {
 
 function startDuel(p: PartyState, target: string, now: number, names: Names) {
   const id = curId(p);
-  const cands = GAMES.filter((g) => g.format === '1v1');
-  const g = pick(cands);
+  const g = pick(duelGames());
   p.duel = { a: id, b: target };
   p.session = createSession(g.id, 'party', [{ players: [id, target] }], p.order.filter((x) => x !== id && x !== target), now, `対決! ${names(id)} vs ${names(target)}`);
   p.sessionKind = 'duel';
@@ -283,12 +282,8 @@ function finishSession(p: PartyState, now: number, names: Names) {
     return;
   }
   if (def.format === 'ffa') {
-    let place = 0;
-    for (const group of s.matches[0].ranking!) {
-      const r = [10, 5, 3][place] ?? 1;
-      for (const id of group) rewards[id] = r;
-      place += group.length;
-    }
+    // 組分けしたときは各組の順位でコインを配る
+    for (const m of s.matches) for (const [id, place] of Object.entries(placesOf(m.ranking!))) rewards[id] = [10, 5, 3][place - 1] ?? 1;
   } else if (def.format === '1v1') {
     for (const m of s.matches) {
       const [w, ...rest] = m.ranking!;

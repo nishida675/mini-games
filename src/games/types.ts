@@ -23,8 +23,11 @@ export interface GameDef<S = any, A = any> {
   emoji: string;
   howTo: string[];
   format: 'ffa' | '1v1' | 'team';
+  /** 全員戦だが maxPlayers を超えたら組分けして同時に遊ぶ */
   minPlayers: number;
   maxPlayers: number;
+  /** パーティーの対決マス(1対1)でも使えるか */
+  duel?: boolean;
   init(players: string[], mode: GameMode, now: number, teams?: string[][]): S;
   action(s: S, a: A, from: string, now: number): boolean;
   tick?(s: S, now: number): boolean;
