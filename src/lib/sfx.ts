@@ -43,7 +43,95 @@ function noise(dur: number, vol = 0.5, lowpass = 1800, delay = 0) {
   src.start(t);
 }
 
+/** スナイパー用: 左右の位置(pan -1〜1)をつけた出力先 */
+function panOut(pan: number): AudioNode | null {
+  if (!ctx) return null;
+  if (typeof ctx.createStereoPanner !== 'function') return ctx.destination;
+  const p = ctx.createStereoPanner();
+  p.pan.value = Math.max(-1, Math.min(1, pan));
+  p.connect(ctx.destination);
+  return p;
+}
+
+/** スナイパー用: 音程が変わる音(左右の位置つき) */
+function sweep(f0: number, f1: number, dur: number, type: OscillatorType, vol: number, delay = 0, pan = 0) {
+  const out = panOut(pan);
+  if (!ctx || !out) return;
+  const t = ctx.currentTime + delay;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + dur);
+}
+
+/** スナイパー用: ノイズ(左右の位置つき) */
+function panNoise(dur: number, vol: number, lowpass: number, pan: number, delay = 0) {
+  const out = panOut(pan);
+  if (!ctx || !out) return;
+  const t = ctx.currentTime + delay;
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = lowpass;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  src.connect(f).connect(g).connect(out);
+  src.start(t);
+}
+
 export const sfx = {
+  /* ---- かくれんぼスナイパー ---- */
+  /** ペイント弾の発射「ポンッ」(pan: 聞こえる左右、vol: 遠いと小さく) */
+  snShot: (pan = 0, vol = 1) => {
+    sweep(520, 160, 0.12, 'sine', 0.35 * vol, 0, pan);
+    panNoise(0.1, 0.45 * vol, 2200, pan);
+    sweep(1400, 700, 0.06, 'triangle', 0.08 * vol, 0.02, pan);
+  },
+  /** 当てた「ポコン!キラキラ」 */
+  snHit: () => {
+    sweep(300, 900, 0.1, 'square', 0.12);
+    [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.18, 'triangle', 0.12, 0.08 + i * 0.07));
+  },
+  /** 当てられた「ポコン→ピヨピヨ」 */
+  snDizzy: () => {
+    sweep(400, 200, 0.12, 'square', 0.12);
+    for (let i = 0; i < 4; i++) {
+      sweep(1800, 2400, 0.08, 'sine', 0.08, 0.25 + i * 0.22);
+      sweep(1800, 2400, 0.08, 'sine', 0.08, 0.36 + i * 0.22);
+    }
+  },
+  /** スコープをのぞく「キラッ」 */
+  snGlint: () => {
+    tone(2637, 0.12, 'sine', 0.06);
+    tone(3520, 0.2, 'sine', 0.05, 0.06);
+  },
+  /** 壁にペイントがつく「ベチャ」 */
+  snSplat: (pan = 0) => {
+    panNoise(0.18, 0.4, 700, pan);
+    sweep(220, 90, 0.15, 'sine', 0.15, 0, pan);
+  },
+  /** 遠くでだれかに当たった「ポコッ」 */
+  snPop: (pan = 0) => sweep(500, 1100, 0.08, 'triangle', 0.08, 0, pan),
+  /** いどうの足音「タタタッ」 */
+  snMove: () => {
+    for (let i = 0; i < 5; i++) noise(0.05, 0.25, 900, i * 0.12);
+  },
+  /** 弾をこめる「カチャ」 */
+  snReload: () => {
+    tone(1200, 0.03, 'square', 0.05);
+    tone(800, 0.04, 'square', 0.05, 0.07);
+  },
   bang: () => {
     noise(0.35, 0.9, 2500);
     tone(90, 0.25, 'sine', 0.5);
@@ -325,6 +413,59 @@ export const sfx = {
     o.stop(t + 0.85);
     lfo.stop(t + 0.85);
     noise(0.15, 0.5, 900);
+  },
+  /** ゴルフ: ショット「カキーン」(good が true だと気持ちいい音) */
+  gfShot: (good = true) => {
+    noise(0.08, 0.6, good ? 6000 : 2500);
+    tone(good ? 1568 : 880, good ? 0.25 : 0.12, 'triangle', 0.14);
+    if (good) tone(2349, 0.2, 'sine', 0.06, 0.02);
+  },
+  /** ゴルフ: スイングの「ヒュッ」 */
+  gfSwing: () => noise(0.18, 0.25, 1200),
+  /** ゴルフ: パットの「コツン」 */
+  gfPutt: () => {
+    tone(980, 0.06, 'sine', 0.18);
+    noise(0.03, 0.2, 3000);
+  },
+  /** ゴルフ: 地面に落ちた「トッ」 */
+  gfLand: (sand = false) => {
+    if (sand) noise(0.25, 0.35, 900);
+    else {
+      tone(140, 0.1, 'sine', 0.2);
+      noise(0.05, 0.15, 1500);
+    }
+  },
+  /** ゴルフ: 池ポチャ */
+  gfSplash: () => {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(900, t);
+    o.frequency.exponentialRampToValueAtTime(200, t + 0.25);
+    g.gain.setValueAtTime(0.2, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + 0.3);
+    noise(0.5, 0.4, 2200, 0.02);
+  },
+  /** ゴルフ: カップイン「カラン♪」 */
+  gfCup: () => {
+    tone(1200, 0.08, 'square', 0.08);
+    tone(900, 0.1, 'square', 0.06, 0.08);
+    [784, 988, 1175, 1568].forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.14, 'triangle', 0.13, 0.25 + i * 0.1));
+  },
+  /** ゴルフ: 拍手 */
+  gfClap: (n = 14) => {
+    for (let i = 0; i < n; i++) noise(0.05, 0.25 + Math.random() * 0.2, 3000 + Math.random() * 2000, i * 0.07 + Math.random() * 0.05);
+  },
+  /** ゴルフ: 残念「ポワワン」 */
+  gfOops: () => {
+    tone(392, 0.2, 'triangle', 0.12);
+    tone(330, 0.2, 'triangle', 0.12, 0.18);
+    tone(262, 0.4, 'triangle', 0.12, 0.36);
   },
 };
 

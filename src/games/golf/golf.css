@@ -1,0 +1,552 @@
+/* どうぶつゴルフ */
+.game.gf {
+  position: relative;
+  padding: 0;
+  gap: 0;
+  height: calc(100dvh - 44px);
+  min-height: 460px;
+  overflow: hidden;
+  background: #7ac058;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 14px 14px 0 0;
+}
+
+.gf canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.gf-av {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* ---- キャラ ---- */
+.gf-golfer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 120px;
+  height: 150px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.gf-golfer svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.gf-golfer-face {
+  position: absolute;
+  left: 21px;
+  top: 22px;
+  filter: drop-shadow(0 2px 0 rgba(58, 42, 32, 0.35));
+}
+
+/* ---- 上のHUD ---- */
+.gf-hud {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+.gf-hud > div {
+  background: rgba(20, 30, 40, 0.6);
+  color: #fff;
+  border-radius: 14px;
+  padding: 4px 10px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.gf-hole b {
+  font-size: 17px;
+}
+.gf-hole small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.gf-hole .par {
+  margin-left: 6px;
+  font-size: 13px;
+  color: #ffe27a;
+}
+.gf-time {
+  font-size: 17px;
+}
+.gf-time.warn {
+  color: #ff7b7b;
+  animation: gf-blink 0.5s ease-in-out infinite alternate;
+}
+.gf-wind {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.gf-wind b {
+  font-size: 17px;
+  color: #9fe0ff;
+}
+.gf-wind .arrow {
+  display: inline-block;
+  font-size: 18px;
+  color: #9fe0ff;
+  transition: transform 0.1s linear;
+}
+
+.gf-sub {
+  position: absolute;
+  left: 8px;
+  top: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 2;
+}
+.gf-sub span {
+  background: rgba(20, 30, 40, 0.55);
+  color: #fff;
+  font-weight: bold;
+  font-size: 14px;
+  border-radius: 12px;
+  padding: 3px 10px;
+}
+.gf-sub .strokes {
+  font-size: 18px;
+  background: rgba(255, 122, 61, 0.92);
+}
+.gf-sub .lie {
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.8);
+  color: #3a2a20;
+}
+
+/* ---- ホール紹介 ---- */
+.gf-intro {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16%;
+  display: flex;
+  justify-content: center;
+  z-index: 21;
+  pointer-events: none;
+}
+.gf-intro-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: #fff;
+  border: 4px solid #3fa76a;
+  border-radius: 18px;
+  padding: 10px 22px;
+  box-shadow: 0 5px 0 rgba(58, 42, 32, 0.3);
+}
+.gf-intro-card b {
+  font-size: 24px;
+  color: #2d8a55;
+}
+.gf-intro-card span {
+  font-size: 16px;
+  font-weight: bold;
+}
+.gf-intro-card small {
+  font-size: 13px;
+  color: var(--sub);
+}
+
+/* ---- メッセージ ---- */
+.gf-msg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 5;
+  animation: gf-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.gf-msg b {
+  font-size: 38px;
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 2px #3a2a20;
+  text-shadow: 3px 4px 0 #3a2a20;
+  white-space: nowrap;
+}
+.gf-msg small {
+  font-size: 17px;
+  font-weight: bold;
+  color: #fff;
+  background: rgba(20, 30, 40, 0.6);
+  border-radius: 12px;
+  padding: 2px 12px;
+}
+.gf-msg.tier-nice b,
+.gf-msg.cup b {
+  color: #ffd23f;
+  font-size: 44px;
+}
+.gf-msg.cup b {
+  animation: gf-bounce 0.6s ease-in-out infinite alternate;
+}
+.gf-msg.tier-good b,
+.gf-msg.good b {
+  color: #7fffa0;
+}
+.gf-msg.tier-slice b,
+.gf-msg.tier-hook b {
+  color: #ffb36b;
+}
+.gf-msg.tier-miss b,
+.gf-msg.bad b {
+  color: #9fc3ff;
+}
+.gf-msg.plain b {
+  font-size: 30px;
+}
+
+.gf-toasts {
+  position: absolute;
+  left: 50%;
+  top: 92px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 6;
+}
+.gf-toast {
+  background: rgba(255, 255, 255, 0.95);
+  color: #3a2a20;
+  border: 3px solid #ffd23f;
+  border-radius: 14px;
+  padding: 4px 12px;
+  font-weight: bold;
+  font-size: 15px;
+  white-space: nowrap;
+  animation: gf-slide 0.35s ease-out;
+}
+
+/* ---- 操作パネル ---- */
+.gf-panel {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gf-aimhint {
+  align-self: center;
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff;
+  background: rgba(20, 30, 40, 0.5);
+  border-radius: 12px;
+  padding: 2px 10px;
+  pointer-events: none;
+}
+.gf-row {
+  padding-right: 44px;
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.gf-row button {
+  touch-action: none;
+  border: 3px solid #fff;
+  border-radius: 16px;
+  font-weight: 900;
+  color: #fff;
+  box-shadow: 0 4px 0 rgba(58, 42, 32, 0.4);
+  padding: 0;
+}
+.gf-row button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(58, 42, 32, 0.4);
+}
+.gf-club {
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #2f7d5a;
+  line-height: 1.1;
+  padding: 4px 0 !important;
+}
+.gf-club b {
+  font-size: 20px;
+}
+.gf-club span {
+  font-size: 12px;
+}
+.gf-club small {
+  font-size: 11px;
+  color: #ffe27a;
+}
+.gf-club.putter {
+  background: #4a6fb5;
+}
+.gf-club:disabled {
+  opacity: 1;
+}
+.gf-rot {
+  width: 52px;
+  font-size: 22px;
+  background: rgba(20, 30, 40, 0.55);
+}
+.gf-shot {
+  flex: 1;
+  min-height: 68px;
+  font-size: 26px;
+  background: linear-gradient(#ff9a5a, var(--primary-dark));
+}
+.gf-shot:disabled {
+  background: #9aa;
+  opacity: 0.8;
+}
+
+.gf-wait {
+  align-self: center;
+  background: rgba(20, 30, 40, 0.6);
+  color: #fff;
+  font-weight: bold;
+  font-size: 15px;
+  border-radius: 14px;
+  padding: 8px 16px;
+  text-align: center;
+}
+
+/* ---- ショットゲージ ---- */
+.gf-gauge-box {
+  margin-right: 44px;
+  background: linear-gradient(#ff8a4d, var(--primary-dark));
+  border: 3px solid #fff;
+  border-radius: 16px;
+  padding: 8px 12px 22px;
+  box-shadow: 0 4px 0 rgba(58, 42, 32, 0.4);
+}
+.gf-gauge-box.putt {
+  background: linear-gradient(#5f8fd8, #3a62ad);
+}
+.gf-gauge-title {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 6px;
+  animation: gf-blink 0.6s ease-in-out infinite alternate;
+}
+.gf-gauge {
+  position: relative;
+  height: 40px;
+  border-radius: 10px;
+  background: #3b2a5a;
+  border: 2px solid #fff;
+  overflow: hidden;
+}
+.gf-gauge i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.gf-gauge .imp {
+  background: #e9b949;
+}
+.gf-gauge .good {
+  background: #7fd36b;
+}
+.gf-gauge .sweet {
+  width: 4px;
+  margin-left: -2px;
+  background: #ff2d55;
+  box-shadow: 0 0 6px #fff;
+}
+.gf-gauge .fill {
+  background: linear-gradient(90deg, rgba(255, 210, 63, 0.45), rgba(255, 90, 60, 0.85));
+}
+.gf-gauge .pin {
+  width: 0;
+  border-left: 2px dashed #fff;
+  margin-left: -1px;
+}
+.gf-gauge .lock {
+  width: 4px;
+  margin-left: -2px;
+  background: #ffe27a;
+}
+.gf-gauge .mark {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 7px;
+  margin-left: -3.5px;
+  background: #fff;
+  border: 1px solid #3a2a20;
+  border-radius: 3px;
+  box-shadow: 0 0 6px #fff;
+}
+.gf-gauge-labels {
+  position: relative;
+  height: 0;
+}
+.gf-gauge-labels span {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: bold;
+  color: #fff;
+  white-space: nowrap;
+}
+.gf-gauge-labels span:last-child {
+  transform: translateX(-100%);
+}
+
+/* ---- スコア表 ---- */
+.gf-card-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 40, 30, 0.45);
+  z-index: 10;
+  padding: 12px;
+}
+.gf-card {
+  width: 100%;
+  max-width: 380px;
+  background: #fffdf5;
+  border: 4px solid #3fa76a;
+  border-radius: 18px;
+  padding: 12px;
+  animation: gf-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.gf-card h3 {
+  margin: 0 0 8px;
+  text-align: center;
+  color: #2d8a55;
+  font-size: 22px;
+}
+.gf-card table {
+  width: 100%;
+  border-collapse: collapse;
+  font-weight: bold;
+}
+.gf-card th {
+  font-size: 13px;
+  color: var(--sub);
+  padding: 2px;
+}
+.gf-card th small {
+  display: block;
+  font-size: 10px;
+}
+.gf-card td {
+  text-align: center;
+  font-size: 18px;
+  padding: 4px 2px;
+  border-top: 1px solid var(--line);
+}
+.gf-card td.name {
+  text-align: left;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 120px;
+  overflow: hidden;
+}
+.gf-card td.name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gf-card tr.me {
+  background: #fff1c2;
+}
+.gf-card td.under {
+  color: #e5533d;
+}
+.gf-card td.even {
+  color: #2d8a55;
+}
+.gf-card td.over {
+  color: #3f6fb5;
+}
+.gf-card td.none {
+  color: #bbb;
+}
+.gf-card td sup {
+  font-size: 10px;
+}
+.gf-card td.tot {
+  font-size: 20px;
+}
+.gf-card td.tot small {
+  display: block;
+  font-size: 11px;
+  color: var(--sub);
+}
+.gf-card p {
+  margin: 8px 0 0;
+  text-align: center;
+  font-weight: bold;
+  color: var(--sub);
+}
+
+@keyframes gf-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes gf-bounce {
+  to {
+    transform: translateY(-8px) scale(1.06);
+  }
+}
+@keyframes gf-blink {
+  to {
+    opacity: 0.65;
+  }
+}
+@keyframes gf-slide {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}

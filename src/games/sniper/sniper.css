@@ -1,0 +1,510 @@
+/* かくれんぼスナイパー */
+.game.sn {
+  position: relative;
+  padding: 0;
+  gap: 0;
+  height: calc(100dvh - 44px);
+  min-height: 460px;
+  overflow: hidden;
+  background: #2b2230;
+  border-radius: 14px 14px 0 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sn-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.sn-view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.sn-av {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* 上のスコア */
+.sn-top {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.sn-time {
+  flex: none;
+  background: rgba(255, 250, 240, 0.95);
+  border: 2px solid #3a2a20;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #3a2a20;
+  min-width: 62px;
+  text-align: center;
+}
+
+.sn-time.hurry {
+  background: #ff6f61;
+  color: #fff;
+  animation: sn-pulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes sn-pulse {
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.sn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+}
+
+.sn-chip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 250, 240, 0.92);
+  border: 3px solid #888;
+  border-radius: 999px;
+  padding: 1px 8px 1px 2px;
+  font-size: 18px;
+  color: #3a2a20;
+}
+
+.sn-chip small {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.sn-chip.me {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #3a2a20;
+}
+
+.sn-legend {
+  position: absolute;
+  top: 50px;
+  left: 8px;
+  font-size: 11px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 自分のおもちゃの銃 */
+.sn-blaster {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: 30%;
+  max-width: 150px;
+  pointer-events: none;
+  animation: sn-recoil 0.25s ease-out;
+  z-index: 1;
+}
+
+@keyframes sn-recoil {
+  0% {
+    transform: translateY(14px) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* かくれ中の壁 */
+.sn-wall {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background-color: #8a5a44;
+  background-image: linear-gradient(rgba(40, 20, 20, 0.35) 2px, transparent 2px), linear-gradient(90deg, rgba(40, 20, 20, 0.35) 2px, transparent 2px), linear-gradient(90deg, rgba(40, 20, 20, 0.35) 2px, transparent 2px);
+  background-size: 64px 32px, 64px 64px, 64px 64px;
+  background-position: 0 0, 0 0, 32px 32px;
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.75);
+}
+
+.sn-wall-text {
+  background: rgba(43, 34, 48, 0.82);
+  color: #fff;
+  border-radius: 18px;
+  padding: 14px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 80%;
+}
+
+.sn-wall-text b {
+  font-size: 26px;
+}
+
+.sn-wall-text small {
+  font-size: 14px;
+  color: #fff;
+}
+
+.sn-where {
+  color: #ffd23f;
+}
+
+.sn-run {
+  font-size: 44px;
+  animation: sn-run 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes sn-run {
+  to {
+    transform: translateX(10px) translateY(-4px);
+  }
+}
+
+/* ヒットされた */
+.sn-dizzy {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sn-paint {
+  position: absolute;
+  border-radius: 45% 55% 50% 60%;
+  opacity: 0.8;
+  animation: sn-splash 0.35s ease-out;
+}
+
+.sn-paint.p1 {
+  left: 8%;
+  top: 22%;
+  width: 52%;
+  height: 34%;
+}
+
+.sn-paint.p2 {
+  right: 6%;
+  top: 46%;
+  width: 34%;
+  height: 22%;
+  border-radius: 60% 40% 55% 45%;
+}
+
+@keyframes sn-splash {
+  from {
+    transform: scale(0.2);
+  }
+}
+
+.sn-stars {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 0;
+  height: 0;
+  animation: sn-spin 1.2s linear infinite;
+}
+
+.sn-stars span {
+  position: absolute;
+  font-size: 40px;
+  color: #ffd23f;
+  text-shadow: 0 0 6px #fff;
+  transform-origin: 0 0;
+}
+
+.sn-stars span:nth-child(1) {
+  transform: rotate(0deg) translate(70px) rotate(0deg);
+}
+
+.sn-stars span:nth-child(2) {
+  transform: rotate(120deg) translate(70px);
+}
+
+.sn-stars span:nth-child(3) {
+  transform: rotate(240deg) translate(70px);
+}
+
+@keyframes sn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sn-dizzy-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  text-align: center;
+  font-size: 34px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 3px 3px 0 #3a2a20;
+  display: flex;
+  flex-direction: column;
+}
+
+.sn-dizzy-text small {
+  font-size: 18px;
+}
+
+/* 撃たれた方向 */
+.sn-alert {
+  position: absolute;
+  top: 40%;
+  z-index: 4;
+  font-size: 30px;
+  font-weight: bold;
+  color: #ff5e7e;
+  text-shadow: 2px 2px 0 #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  animation: sn-alert 1.4s ease-out forwards;
+}
+
+.sn-alert span {
+  font-size: 18px;
+  background: #fff;
+  border-radius: 999px;
+  padding: 2px 8px;
+  text-shadow: none;
+}
+
+.sn-alert.l {
+  left: 4px;
+}
+
+.sn-alert.r {
+  right: 4px;
+}
+
+@keyframes sn-alert {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.sn-msg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  text-align: center;
+  font-size: 52px;
+  font-weight: bold;
+  color: #fff;
+  pointer-events: none;
+  z-index: 5;
+  animation: sn-msg 0.4s ease-out;
+}
+
+.sn-msg.hit {
+  color: #ffd23f;
+  text-shadow: 4px 4px 0 #e5533d, 0 0 20px #fff;
+}
+
+.sn-msg.miss {
+  font-size: 30px;
+  top: 34%;
+  text-shadow: 2px 2px 0 #3a2a20;
+}
+
+.sn-msg.info {
+  text-shadow: 3px 3px 0 #3a2a20;
+}
+
+.sn-msg.end {
+  top: 38%;
+  background: rgba(43, 34, 48, 0.7);
+  padding: 16px 0;
+}
+
+@keyframes sn-msg {
+  from {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.sn-watch {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(255, 250, 240, 0.9);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ボタン */
+.sn-controls {
+  flex: none;
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1fr 1.25fr;
+  gap: 6px;
+  /* 右下にはスタンプのボタン(全画面共通)があるのであける */
+  padding: 8px 58px calc(8px + env(safe-area-inset-bottom)) 8px;
+  background: #3d3045;
+  touch-action: none;
+}
+
+.sn-btn {
+  position: relative;
+  overflow: hidden;
+  height: 76px;
+  border-radius: 16px;
+  border: 3px solid #fff;
+  background: #fff4dc;
+  color: #3a2a20;
+  font-size: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  touch-action: none;
+}
+
+.sn-btn span {
+  font-size: 15px;
+  font-weight: bold;
+  position: relative;
+}
+
+.sn-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.sn-btn:disabled {
+  opacity: 0.45;
+}
+
+.sn-btn.hide.on {
+  background: #ffe08a;
+}
+
+.sn-btn.scope.on {
+  background: #bfe6ff;
+}
+
+.sn-btn.fire {
+  background: #ff6f61;
+  color: #fff;
+  font-size: 32px;
+}
+
+.sn-btn.fire span {
+  font-size: 18px;
+}
+
+.sn-reload {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  transform-origin: bottom;
+  pointer-events: none;
+}
+
+.sn-btn.move {
+  background: #d8efb0;
+}
+
+/* いどう先の地図 */
+.sn-map {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(30, 20, 30, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.sn-map-card {
+  background: #fffaf0;
+  border-radius: 18px;
+  padding: 10px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.sn-map-card h3 {
+  margin: 0;
+  text-align: center;
+}
+
+.sn-spot circle {
+  fill: #ff6f61;
+  stroke: #fff;
+  stroke-width: 0.8;
+  cursor: pointer;
+}
+
+.sn-spot text {
+  font-size: 2.6px;
+  font-weight: bold;
+  fill: #3a2a20;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 0.8px;
+  pointer-events: none;
+}
+
+.sn-spot.mine circle {
+  fill: #3fa7e0;
+}
+
+.sn-spot:not(.mine) circle {
+  animation: sn-blink 1s ease-in-out infinite alternate;
+}
+
+@keyframes sn-blink {
+  to {
+    fill: #ffb02e;
+  }
+}
