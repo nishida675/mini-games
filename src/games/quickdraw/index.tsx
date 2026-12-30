@@ -4,7 +4,8 @@ import { pick, randInt } from '../../lib/rng';
 import { sfx, vibrate } from '../../lib/sfx';
 import { Avatar } from '../../ui/Avatar';
 import { useNow, useOnChange } from '../../ui/hooks';
-import { type GameDef, type GameViewProps } from '../types';
+import { type GameDef, type GameViewProps, type CpuCtx } from '../types';
+import { gauss, lv, rand } from '../cpuUtil';
 import './quickdraw.css';
 
 /**
@@ -437,6 +438,20 @@ function judge(s: S, now: number) {
   s.showUntil = now + 3200;
 }
 
+/** CPU: 合図から反応時間後に撃つ。ニセの合図にときどきだまされる */
+function cpu({ s, me, now, level, mem }: CpuCtx<S>): A | null {
+  if (s.phase !== 'wait' || me in s.shots || now < s.readyAt) return null;
+  if (mem.round !== s.round) {
+    mem.round = s.round;
+    mem.react = Math.max(170, lv(level, [440, 335, 260]) + gauss() * lv(level, [70, 50, 35]));
+    mem.foul = s.fakeAt != null && Math.random() < lv(level, [0.22, 0.09, 0.03]);
+    mem.foulDelay = rand(250, 450);
+  }
+  if (mem.foul && s.fakeAt != null && now >= s.fakeAt + mem.foulDelay && now < s.signalAt) return { k: 'shot', round: s.round, foul: true, ms: 0 };
+  if (now >= s.signalAt + mem.react) return { k: 'shot', round: s.round, foul: false, ms: Math.round(mem.react) };
+  return null;
+}
+
 export const quickdraw: GameDef<S, A> = {
   id: 'quickdraw',
   title: '早撃ちドン',
@@ -502,5 +517,6 @@ export const quickdraw: GameDef<S, A> = {
     }
     return aWins ? [[a], [b]] : [[b], [a]];
   },
+  cpu,
   View,
 };

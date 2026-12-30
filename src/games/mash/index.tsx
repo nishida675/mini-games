@@ -4,7 +4,8 @@ import { sfx } from '../../lib/sfx';
 import { Avatar } from '../../ui/Avatar';
 import { Countdown } from '../../ui/common';
 import { useNow } from '../../ui/hooks';
-import { COUNTDOWN, type GameDef, type GameViewProps } from '../types';
+import { COUNTDOWN, type CpuCtx, type GameDef, type GameViewProps } from '../types';
+import { lv, rand } from '../cpuUtil';
 
 interface S {
   players: string[];
@@ -80,6 +81,21 @@ function View({ state, me, players, send, now, spectator }: GameViewProps<S, A>)
   );
 }
 
+/** CPU: 強さに応じた速さで連打 */
+function cpu({ s, now, level, mem }: CpuCtx<S>): A | null {
+  if (now < s.startAt) return null;
+  mem.rate ??= lv(level, [5.5, 7.5, 9.5]) * rand(0.92, 1.08);
+  const n = Math.floor(((Math.min(now, s.endAt) - s.startAt) / 1000) * mem.rate);
+  if (now >= s.endAt) {
+    if (mem.fin) return null;
+    mem.fin = true;
+    return { k: 'final', n };
+  }
+  if (now - (mem.sent ?? 0) < 200) return null;
+  mem.sent = now;
+  return { k: 'progress', n };
+}
+
 export const mash: GameDef<S, A> = {
   id: 'mash',
   title: '連打レース',
@@ -113,5 +129,6 @@ export const mash: GameDef<S, A> = {
     if (!s.done) return null;
     return rankBy(s.players, (p) => p, (a, b) => (s.counts[b] ?? 0) - (s.counts[a] ?? 0));
   },
+  cpu,
   View,
 };

@@ -8,6 +8,7 @@ import { type A, type S, THROW_MS, action, deadline, init, ranking, tick } from 
 import { Renderer, CAM_D, type Frame, type KartView } from './render';
 import { ITEM_NAME, type ItemId, Kart, MAXV, type SimEvent } from './sim';
 import { BOXES, CARROTS, gridPos } from './track';
+import { raceCpu } from './cpu';
 import './race.css';
 
 /**
@@ -653,5 +654,6 @@ export const race: GameDef<S, A> = {
   action,
   tick,
   ranking,
+  cpu: raceCpu,
   View,
 };

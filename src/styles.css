@@ -422,6 +422,43 @@ small {
   background: #ccc;
 }
 
+.badge.cpu {
+  background: #6c7a89;
+  color: #fff;
+}
+
+.p-info {
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.cpu-ctl {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.cpu-ctl .chip {
+  padding: 1px 10px;
+  font-size: 12px;
+  border-width: 1.5px;
+}
+
+.cpu-ctl .chip.del {
+  padding: 1px 8px;
+  color: var(--sub);
+}
+
+.cpu-ctl small {
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.btn.cpu-add {
+  margin-top: 10px;
+  width: 100%;
+}
+
 .animal-change summary {
   margin-top: 10px;
   color: var(--sub);

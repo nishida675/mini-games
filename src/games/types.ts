@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import type { GameMode, PlayerInfo } from '../types';
+import type { CpuLevel, GameMode, PlayerInfo } from '../types';
 
 export interface GameViewProps<S = any, A = any> {
   state: S;
@@ -33,7 +33,20 @@ export interface GameDef<S = any, A = any> {
   tick?(s: S, now: number): boolean;
   /** 終わっていれば順位(同順位はまとめる)、まだなら null */
   ranking(s: S): string[][] | null;
+  /**
+   * CPU の操作(ホストで 50ms ごとに呼ばれる)。送りたい操作を返す。
+   * mem はその CPU・その試合だけの作業メモ(state には入らない)
+   */
+  cpu?(c: CpuCtx<S>): A | A[] | null | void;
   View: FC<GameViewProps<S, A>>;
+}
+
+export interface CpuCtx<S = any> {
+  s: S;
+  me: string;
+  now: number;
+  level: CpuLevel;
+  mem: Record<string, any>;
 }
 
 /** 開始前のカウントダウン(ms) */

@@ -54,6 +54,7 @@ import {
   zoneToScreen,
   type Pov,
 } from './scene';
+import { baseballCpu } from './cpu';
 import './baseball.css';
 
 /**
@@ -615,5 +616,6 @@ export const baseball: GameDef<S, A> = {
   ranking(s) {
     return rankingOf(s);
   },
+  cpu: baseballCpu,
   View,
 };

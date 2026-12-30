@@ -6,7 +6,11 @@ export interface PlayerInfo {
   name: string;
   animal: AnimalId;
   connected: boolean;
+  /** CPU の強さ(0:よわい 1:ふつう 2:つよい)。人なら undefined */
+  cpu?: CpuLevel;
 }
+
+export type CpuLevel = 0 | 1 | 2;
 
 /** party: パーティーモード用の短縮版 / full: フリープレイ用の通常版 */
 export type GameMode = 'party' | 'full';
@@ -93,4 +97,7 @@ export type RoomAction =
   | { k: 'predict'; target: string }
   | { k: 'game'; matchId: string; a: any }
   | { k: 'party'; a: any }
-  | { k: 'stamp'; s: string };
+  | { k: 'stamp'; s: string }
+  | { k: 'cpuAdd' }
+  | { k: 'cpuDel'; id: string }
+  | { k: 'cpuLevel'; id: string; level: CpuLevel };

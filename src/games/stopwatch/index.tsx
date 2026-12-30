@@ -3,7 +3,8 @@ import { rankBy } from '../../lib/rng';
 import { sfx } from '../../lib/sfx';
 import { Countdown, PlayerTag } from '../../ui/common';
 import { useNow } from '../../ui/hooks';
-import { COUNTDOWN, type GameDef, type GameViewProps } from '../types';
+import { COUNTDOWN, type CpuCtx, type GameDef, type GameViewProps } from '../types';
+import { gauss, lv } from '../cpuUtil';
 
 interface S {
   players: string[];
@@ -87,6 +88,17 @@ function startRound(s: S, now: number) {
   s.deadline = s.startAt + MISS;
 }
 
+/** CPU: 5秒のまわりでばらつかせて止める */
+function cpu({ s, me, now, level, mem }: CpuCtx<S>): A | null {
+  if (s.phase !== 'run' || now < s.startAt || s.results[me]?.[s.round] != null) return null;
+  if (mem.round !== s.round) {
+    mem.round = s.round;
+    mem.target = Math.max(2200, TARGET + gauss() * lv(level, [480, 230, 95]));
+  }
+  if (now - s.startAt < mem.target) return null;
+  return { k: 'stop', round: s.round, elapsed: Math.round(mem.target) };
+}
+
 export const stopwatch: GameDef<S, A> = {
   id: 'stopwatch',
   title: 'ぴったりストップ',
@@ -138,5 +150,6 @@ export const stopwatch: GameDef<S, A> = {
     const total = (p: string) => Array.from({ length: s.rounds }, (_, i) => diffOf(s.results[p][i])).reduce((x, y) => x + y, 0);
     return rankBy(s.players, (p) => p, (a, b) => total(a) - total(b));
   },
+  cpu,
   View,
 };

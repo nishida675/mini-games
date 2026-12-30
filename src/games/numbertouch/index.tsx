@@ -4,7 +4,8 @@ import { sfx, vibrate } from '../../lib/sfx';
 import { Avatar } from '../../ui/Avatar';
 import { Countdown } from '../../ui/common';
 import { useNow } from '../../ui/hooks';
-import { COUNTDOWN, type GameDef, type GameViewProps } from '../types';
+import { COUNTDOWN, type CpuCtx, type GameDef, type GameViewProps } from '../types';
+import { lv, rand } from '../cpuUtil';
 
 interface S {
   players: string[];
@@ -101,6 +102,20 @@ function View({ state, me, players, send, now, spectator }: GameViewProps<S, A>)
   );
 }
 
+/** CPU: 一定のペースで押していく(ときどきまちがえてペナルティ) */
+function cpu({ s, me, now, level, mem }: CpuCtx<S>): A | null {
+  if (now < s.startAt || me in s.times) return null;
+  mem.per ??= lv(level, [980, 720, 520]) * rand(0.92, 1.08);
+  mem.pen ??= Math.floor(Math.random() * lv(level, [4, 2, 1])) * PENALTY;
+  const n = Math.min(s.total, Math.floor((now - s.startAt) / mem.per));
+  if (n >= s.total) return { k: 'finish', time: Math.round(s.total * mem.per + mem.pen) };
+  if (n > 0 && n !== mem.n) {
+    mem.n = n;
+    return { k: 'progress', n };
+  }
+  return null;
+}
+
 export const numbertouch: GameDef<S, A> = {
   id: 'numbertouch',
   title: '数字タッチ',
@@ -144,5 +159,6 @@ export const numbertouch: GameDef<S, A> = {
     const key = (p: string) => (p in s.times ? s.times[p] : LIMIT * 10 - (s.progress[p] ?? 0));
     return rankBy(s.players, (p) => p, (a, b) => key(a) - key(b));
   },
+  cpu,
   View,
 };

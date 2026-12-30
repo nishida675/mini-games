@@ -4,6 +4,7 @@ import { localNow } from '../net/clock';
 import type { Conn } from '../net/transport';
 import { partyAction, partyTick, startParty } from '../party/logic';
 import type { ClientMsg, HostMsg, PlayerInfo, RoomAction, RoomState } from '../types';
+import { CpuDriver } from './cpu';
 import { freeNext, isDecisive, startFree } from './free';
 import { sessionAction, sessionTick } from './session';
 
@@ -19,6 +20,7 @@ export class HostEngine {
   private conns = new Map<string, Conn>();
   private dirty = true;
   private timer: ReturnType<typeof setInterval>;
+  private cpu = new CpuDriver();
 
   constructor(code: string, hostId: string) {
     this.state = {
@@ -78,7 +80,12 @@ export class HostEngine {
       this.dirty = true;
       return null;
     }
-    if (this.state.players.length >= MAX_PLAYERS) return `満員です(最大${MAX_PLAYERS}人)`;
+    if (this.state.players.length >= MAX_PLAYERS) {
+      // ロビーなら CPU を1人どかして入れる
+      const cpu = !this.state.activity && [...this.state.players].reverse().find((p) => p.cpu !== undefined);
+      if (!cpu) return `満員です(最大${MAX_PLAYERS}人)`;
+      this.state.players = this.state.players.filter((p) => p !== cpu);
+    }
     const used = new Set(this.state.players.map((p) => p.animal));
     const a = used.has(animal) ? ANIMALS.find((x) => !used.has(x.id))!.id : animal;
     this.state.players.push({ id: pid, name: name.slice(0, 10) || 'ななし', animal: a, connected: true });
@@ -96,9 +103,39 @@ export class HostEngine {
       case 'stamp':
         this.broadcast({ t: 'stamp', from, s: String(a.s).slice(0, 8) });
         return;
+      case 'cpuAdd': {
+        if (!isHost || st.activity || st.players.length >= MAX_PLAYERS) break;
+        const used = new Set(st.players.map((p) => p.animal));
+        const an = ANIMALS.find((x) => !used.has(x.id));
+        if (!an) break;
+        st.players.push({ id: `cpu-${Math.random().toString(36).slice(2, 8)}`, name: `CPU${an.name}`, animal: an.id, connected: true, cpu: 1 });
+        changed = true;
+        break;
+      }
+      case 'cpuDel':
+        if (isHost && !st.activity) {
+          const n = st.players.length;
+          st.players = st.players.filter((p) => !(p.id === a.id && p.cpu !== undefined));
+          changed = st.players.length !== n;
+        }
+        break;
+      case 'cpuLevel': {
+        const p = this.player(a.id);
+        if (isHost && p && p.cpu !== undefined && [0, 1, 2].includes(a.level)) {
+          p.cpu = a.level;
+          changed = true;
+        }
+        break;
+      }
       case 'animal': {
         const p = this.player(from);
-        if (p && !st.activity && !st.players.some((x) => x.animal === a.animal && x.id !== from) && ANIMALS.some((x) => x.id === a.animal)) {
+        const holder = st.players.find((x) => x.animal === a.animal && x.id !== from);
+        if (p && !st.activity && (!holder || holder.cpu !== undefined) && ANIMALS.some((x) => x.id === a.animal)) {
+          // CPU が使っていたら入れかえる
+          if (holder) {
+            holder.animal = p.animal;
+            holder.name = `CPU${ANIMALS.find((x) => x.id === p.animal)!.name}`;
+          }
           p.animal = a.animal;
           changed = true;
         }
@@ -152,6 +189,7 @@ export class HostEngine {
 
   private tick() {
     const now = localNow();
+    this.cpu.step(this.state, now, (from, a) => this.act(from, a));
     const act = this.state.activity;
     if (act?.kind === 'party') {
       if (partyTick(act.party, now, this.names, this.connected)) this.dirty = true;

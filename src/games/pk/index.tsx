@@ -3,8 +3,9 @@ import { sfx, vibrate } from '../../lib/sfx';
 import { Avatar } from '../../ui/Avatar';
 import { Countdown } from '../../ui/common';
 import { useNow, useOnChange } from '../../ui/hooks';
-import { COUNTDOWN, type GameDef, type GameViewProps } from '../types';
-import { aimFromSwipe, clamp, FEINT, KICK_G, mirrorZone, RUNUP, ZONE_ARROW, ZONE_M, zoneFromSwipe, type Kick, type Outcome, type Zone } from './geom';
+import { COUNTDOWN, type GameDef, type GameViewProps, type CpuCtx } from '../types';
+import { lv, rand } from '../cpuUtil';
+import { aimFromSwipe, clamp, FEINT, KICK_G, mirrorZone, RUNUP, ZONE_ARROW, ZONE_M, zoneFromSwipe, zoneGoal, type Kick, type Outcome, type Zone } from './geom';
 import { KeeperScene, KickerScene, SideScene, type Frame } from './scenes';
 import './pk.css';
 
@@ -384,6 +385,50 @@ function isOver(s: S): boolean {
   return ga !== gb || taken >= s.maxKicks;
 }
 
+/** CPU: キッカーは隅をねらって蹴る(ときどきフェイント)。キーパーは読み+タイミングでダイブ */
+function cpu({ s, me, now, level, mem }: CpuCtx<S>): A | null {
+  if (s.phase !== 'play') return null;
+  const c = s.cur;
+  const no = s.kickNo;
+  if (mem.no !== no) {
+    mem.no = no;
+    mem.kickAt = s.readyAt + rand(1000, 2600);
+    mem.feint = Math.random() < lv(level, [0.05, 0.2, 0.3]);
+    mem.dive = null;
+  }
+  if (c.kicker === me) {
+    if (c.kickAt == null) {
+      if (now < mem.kickAt) return null;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const x = side * rand(0.3, lv(level, [0.95, 0.8, 0.82]));
+      const y = rand(0.12, lv(level, [0.95, 0.8, 0.75]));
+      const power = clamp(lv(level, [0.55, 0.68, 0.74]) + rand(-0.12, 0.12), 0.2, 1);
+      return { k: 'kick', no, aim: { x, y }, power, at: now };
+    }
+    if (mem.feint && c.feintAt == null && now >= c.kickAt + 350 && now < c.contactAt - 150) {
+      mem.feint = false;
+      return { k: 'feint', no, at: now };
+    }
+    return null;
+  }
+  if (c.keeper === me && c.kickAt != null && !c.dive) {
+    if (!mem.dive) {
+      const zones: Zone[] = ['LH', 'LL', 'C', 'RH', 'RL'];
+      let zone = zones[Math.floor(Math.random() * zones.length)];
+      if (Math.random() < lv(level, [0.22, 0.33, 0.42])) {
+        // 読みが当たった: 実際に飛んでくる方向にいちばん近いゾーン
+        zone = zones.reduce((b, z) => (Math.hypot(zoneGoal(z).x - c.shot.x, zoneGoal(z).y - c.shot.y) < Math.hypot(zoneGoal(b).x - c.shot.x, zoneGoal(b).y - c.shot.y) ? z : b));
+      }
+      const off = rand(-320, lv(level, [280, 200, 140]));
+      // よわい CPU はフェイントにひっかかる(最初の予定どおりに飛ぶ)
+      mem.dive = { zone, off, fixed: level === 0 ? c.contactAt + off : null };
+    }
+    const at = mem.dive.fixed ?? c.contactAt + mem.dive.off;
+    if (now >= at) return { k: 'dive', no, zone: mem.dive.zone, at: now };
+  }
+  return null;
+}
+
 export const pk: GameDef<S, A> = {
   id: 'pk',
   title: 'PK戦',
@@ -475,5 +520,6 @@ export const pk: GameDef<S, A> = {
     if (ga === gb) return [[a, b]];
     return ga > gb ? [[a], [b]] : [[b], [a]];
   },
+  cpu,
   View,
 };

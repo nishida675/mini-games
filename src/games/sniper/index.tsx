@@ -9,6 +9,7 @@ import type { GameDef, GameViewProps } from '../types';
 import { type A, type Mode, type S, SHOT_CD, action, init, ranking, tick } from './logic';
 import { type Cam, type FaceDraw, FLY_MS, type Scene, type ShotDraw, type SplatDraw, drawMinimap, drawScene } from './render';
 import { BUILDINGS, R, SPOTS, THINGS, angDiff, clampView, homeYaw, type V3, wallPt } from './town';
+import { sniperCpu } from './cpu';
 import './sniper.css';
 
 /**
@@ -572,5 +573,6 @@ export const sniper: GameDef<S, A> = {
   action,
   tick,
   ranking,
+  cpu: sniperCpu,
   View,
 };

@@ -31,6 +31,7 @@ import {
   step,
   strike,
 } from './sim';
+import { golfCpu } from './cpu';
 import './golf.css';
 
 /**
@@ -969,5 +970,6 @@ export const golf: GameDef<S, A> = {
   action,
   tick,
   ranking,
+  cpu: golfCpu,
   View,
 };
